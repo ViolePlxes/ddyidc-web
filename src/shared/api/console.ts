@@ -47,6 +47,10 @@ export interface ProductSpec {
   stock: number | null;
   priceMode: "fixed" | "upstream" | "original";
   price: number;
+  // Supplier-backed specifications carry the upstream package identity and the order
+  // options that package fixes, as a JSON object of optionId -> value.
+  packageKey?: string;
+  upstreamConfig?: string;
   sort: number;
 }
 

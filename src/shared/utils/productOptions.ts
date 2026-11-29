@@ -1,5 +1,24 @@
 import type { ConfigOption, ConfigOptionValue } from "../api/console";
 
+// parseSpecConfig reads the options a supplier package pins. The value arrives as a
+// JSON object of optionId -> value and stays a string map so it can be merged into
+// the same selection the configurator already uses.
+export function parseSpecConfig(raw?: string | null): Record<string, string> {
+  if (!raw || !raw.trim()) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const out: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof value === "string" && value.trim() !== "") out[key] = value;
+      else if (typeof value === "number" && Number.isFinite(value)) out[key] = String(value);
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 export function isResourceOption(option: ConfigOption) {
   return /^(ip|ip_num|ip_count|bandwidth|upstream_bandwidth|downstream_bandwidth|cpu|memory|traffic|disk|disk_size|hard_disk|data_disk|system_disk)$/.test(option.field.toLowerCase())
     || /^(公网\s*IP|IP\s*(数量|个数)|带宽|流入带宽|流出带宽|数据盘|硬盘|系统盘)(容量|大小|数量|上限)?$/i.test(option.name.trim());

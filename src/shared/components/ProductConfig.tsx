@@ -23,7 +23,7 @@ import { instancePasswordIssues } from "../utils/instancePassword";
 import { cycleLabels } from "../utils/format";
 import { saveOrderDraft } from "../utils/orderDraft";
 import { isUpstreamProduct } from "../utils/productCatalog";
-import { choiceLabel, isQuantityOption, configurationVisible, configurationInitialValue, configurationArray, configurationDisplayValue, isAdjustableOption, optionIndex, optionValueAt, usesResourceSlider, isResourceOption, optionValueCount, withoutZeroPrice } from "../utils/productOptions";
+import { choiceLabel, isQuantityOption, configurationVisible, configurationInitialValue, configurationArray, configurationDisplayValue, isAdjustableOption, optionIndex, optionValueAt, usesResourceSlider, isResourceOption, optionValueCount, withoutZeroPrice, parseSpecConfig } from "../utils/productOptions";
 import { Slider } from "../vendor/kumo-slider/Slider";
 import { ProductCustomFields, customFieldsIncomplete } from "./ProductCustomFields";
 import type { ProductStep } from "./ProductSteps";
@@ -378,10 +378,16 @@ export function ProductConfig({
   useEffect(() => setCycle(cycles.find(c=>c.billingcycle in cycleMonths)?.billingcycle ?? cycles[0]?.billingcycle ?? "monthly"), [product.id, cycles]);
 
   const selectedSpec = product.specs.find((spec) => spec.id === selectedSpecId) ?? product.specs[0] ?? null;
+  // A supplier-backed specification pins the options its upstream package fixes
+  // (机型/CPU/内存). Those values come from the specification itself, so the customer
+  // cannot pick a shape the supplier does not sell, and the quote/order carries them.
+  const pinnedConfig = useMemo(() => parseSpecConfig(selectedSpec?.upstreamConfig), [selectedSpec?.upstreamConfig]);
+  const valueOf = (option: ConfigOption) => pinnedConfig[option.id] ?? selected[option.id] ?? initialValue(option);
   const imageOption = options.find((option) => option.field === "image");
-  const effectiveSelection=Object.fromEntries(options.map(o=>[o.id,selected[o.id]??initialValue(o)]));
+  const effectiveSelection=Object.fromEntries(options.map(o=>[o.id,valueOf(o)]));
   const displayedOptions = options
     .filter(option=>configurationVisible(option,effectiveSelection))
+    .filter(option => !(option.id in pinnedConfig))
     .filter(isAdjustableOption)
     .filter(option => option.field !== "cpu" || product.configMode === "elastic" || !product.specs.length)
     .filter((option) => !isRegionOption(option) && option !== derivedIPGroup && option.field !== "image")
@@ -437,8 +443,8 @@ export function ProductConfig({
 
   const selectedCycle = cycles.find((item) => item.billingcycle === cycle) ?? cycles[0];
   const durationMonth = cycleMonths[selectedCycle?.billingcycle ?? cycle] ?? 1;
-  const selectedOptions = useMemo(() => options.filter(option=>configurationVisible(option,Object.fromEntries(options.map(o=>[o.id,selected[o.id]??initialValue(o)])))).map((option, index) => {
-    const value = selected[option.id] ?? initialValue(option);
+  const selectedOptions = useMemo(() => options.filter(option=>configurationVisible(option,Object.fromEntries(options.map(o=>[o.id,valueOf(o)])))).map((option, index) => {
+    const value = valueOf(option);
     return {
       id: option.id,
       field: option.field,
@@ -447,7 +453,7 @@ export function ProductConfig({
       displayValue: configurationDisplayValue(option,value),
       position: index,
     };
-  }), [options, selected]);
+  }), [options, selected, pinnedConfig]);
   const optionPrice = options.reduce((sum, option) => {
 	if (product.readOnly) return 0;
     const value = selected[option.id] ?? initialValue(option);
