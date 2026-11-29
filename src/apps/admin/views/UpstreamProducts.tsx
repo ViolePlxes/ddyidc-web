@@ -25,11 +25,24 @@ export function UpstreamProducts() {
  const traffic=useQuery({queryKey:["admin","upstream-request-metrics"],queryFn:upstreamProductsApi.metrics,enabled:showMetrics,refetchInterval:showMetrics?5000:false});
  const guard=useQuery({queryKey:["admin","upstream-loss-guard"],queryFn:upstreamProductsApi.lossGuard});
  const matching=(mappings.data??[]).filter(x=>x.supplierId===supplierId);
- const upstreamRows:ComparisonProduct[]=(catalog.data?.items??[]).map(p=>{const m=matching.find(x=>x.upstreamProductId===p.upstreamProductId&&x.mode==="sync"&&x.productId!=="0"&&x.productId);return {id:p.upstreamProductId,name:p.name,groupId:p.groupId,price:m?.cost??null,mapped:Boolean(m),counterpartName:m?local.data?.items.find(x=>x.id===m.productId)?.name:undefined}});
+ // 取消对接、同步、改名、隐藏都先用 localId/supplierId/upstreamId 回查唯一映射，
+ // 所以上游侧的行也必须带上这三个字段，否则 findLink 恒为 0 条并误报"商品关联已变化"。
+ const upstreamRows:ComparisonProduct[]=(catalog.data?.items??[]).map(p=>{
+  const m=matching.find(x=>String(x.upstreamProductId)===String(p.upstreamProductId)&&x.mode==="sync"&&x.productId!=="0"&&x.productId);
+  const counterpart=m?local.data?.items.find(x=>x.id===m.productId):undefined;
+  return {id:p.upstreamProductId,name:p.name,groupId:p.groupId,price:m?.cost??null,mapped:Boolean(m),counterpartName:counterpart?.name,
+   localId:m?.productId,supplierId:m?.supplierId,upstreamId:m?String(m.upstreamProductId):undefined,deletable:m?.deletable??false,hidden:counterpart?.hidden};
+ });
  const localRows=useMemo<ComparisonProduct[]>(()=> (local.data?.items??[]).map(p=>{const links=(mappings.data??[]).filter(x=>x.productId===p.id);const m=links.length===1?links[0]:undefined;return {id:p.id,localId:p.id,groupId:p.groupId,name:p.name,price:p.price,mapped:Boolean(m),supplierId:m?.supplierId,upstreamId:m?.upstreamProductId,counterpartName:m?.name,deletable:m?.deletable??false,hidden:p.hidden}}),[local.data,mappings.data]);
  const unknown=upstreamRows.filter(p=>!(catalog.data?.categories??[]).some(c=>c.id===p.groupId)).length;
  const refresh=async()=>{const results=await Promise.all([mappings.refetch(),local.refetch(),groups.refetch()]);if(results.some(x=>x.isError))setNotice("操作已完成，但部分列表刷新失败，请手动刷新后核对。");await qc.invalidateQueries({queryKey:["products"]})};
- const findLink=async(p:ComparisonProduct)=>{const all=await upstreamProductsApi.allMappings("");const links=all.filter(x=>x.productId===p.localId&&x.supplierId===p.supplierId&&x.upstreamProductId===p.upstreamId);if(links.length!==1)throw new Error("商品关联已变化，请刷新后核对");return links[0]!};
+ const findLink=async(p:ComparisonProduct)=>{
+  const key=(value:unknown)=>String(value??"").trim();
+  const all=await upstreamProductsApi.allMappings("");
+  const links=all.filter(x=>key(x.productId)===key(p.localId)&&key(x.supplierId)===key(p.supplierId)&&key(x.upstreamProductId)===key(p.upstreamId));
+  if(links.length===1)return links[0]!;
+  throw new Error(links.length===0?"该商品当前没有唯一的对接记录（可能已被取消），请刷新后核对":"该商品存在多条重复对接记录，请刷新后联系管理员清理");
+ };
  const connect=async(p:ComparisonProduct,groupId:string)=>{
   setNotice("");if(!adminId)throw new Error("管理员会话未就绪，请刷新后重试");
   const source=catalog.data?.items.find(x=>x.upstreamProductId===p.id);if(!source)throw new Error("上游目录已变化，请刷新后重试");
