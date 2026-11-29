@@ -8,6 +8,8 @@ export interface UpstreamSupplier {
   rate: number;
   currencyCode: string;
   status: number;
+  // The adapter sells fixed packages, so a connect can publish one product per package.
+  packages?: boolean;
 }
 
 export interface CatalogProduct {
@@ -112,9 +114,10 @@ export const upstreamProductsApi = {
   catalog: (supplierId: string, keyword: string, page: number) => unwrap(adminRequest.get<ApiEnvelope<{ items: CatalogProduct[]; total: number; syncedAt: number; stale: boolean }>>(`/upstream/suppliers/${supplierId}/catalog`, { params: { keyword: keyword || undefined, page, pageSize: 20 } })),
   pull: (supplierId: string) => unwrap(adminRequest.get<ApiEnvelope<{ id: string; status: string }>>(`/upstream/suppliers/${supplierId}/products/pull`)),
   create: (input: ProductMappingInput) => unwrap(adminRequest.post<ApiEnvelope<UpstreamProduct>>("/upstream/products", input, { timeout: 120_000 })),
-  connect: (supplierId: string, items: CatalogProduct[], groupId: string) => unwrap(adminRequest.post<ApiEnvelope<{ items: UpstreamProduct[]; count: number }>>("/upstream/products/connect", {
+  connect: (supplierId: string, items: CatalogProduct[], groupId: string, mode?: "package") => unwrap(adminRequest.post<ApiEnvelope<{ items: UpstreamProduct[]; count: number }>>("/upstream/products/connect", {
     supplierId,
     groupId,
+    mode,
     items: items.map((item) => ({
       upstreamProductId: Number(item.upstreamProductId),
       name: item.name,

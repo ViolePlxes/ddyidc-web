@@ -25,6 +25,9 @@ export function UpstreamProducts() {
  const traffic=useQuery({queryKey:["admin","upstream-request-metrics"],queryFn:upstreamProductsApi.metrics,enabled:showMetrics,refetchInterval:showMetrics?5000:false});
  const guard=useQuery({queryKey:["admin","upstream-loss-guard"],queryFn:upstreamProductsApi.lossGuard});
  const matching=(mappings.data??[]).filter(x=>x.supplierId===supplierId);
+ const supplier=suppliers.data?.find(x=>x.id===supplierId);
+ const packagesSupported=Boolean(supplier?.packages);
+ const [connectAs,setConnectAs]=useState<"line"|"package">("line");
  // 取消对接、同步、改名、隐藏都先用 localId/supplierId/upstreamId 回查唯一映射，
  // 所以上游侧的行也必须带上这三个字段，否则 findLink 恒为 0 条并误报"商品关联已变化"。
  const upstreamRows:ComparisonProduct[]=(catalog.data?.items??[]).map(p=>{
@@ -46,6 +49,16 @@ export function UpstreamProducts() {
  const connect=async(p:ComparisonProduct,groupId:string)=>{
   setNotice("");if(!adminId)throw new Error("管理员会话未就绪，请刷新后重试");
   const source=catalog.data?.items.find(x=>x.upstreamProductId===p.id);if(!source)throw new Error("上游目录已变化，请刷新后重试");
+  // Package mode publishes one local product per supplier package under a group named
+  // after the line, so the whole line arrives as a second-level category.
+  if(connectAs==="package"){
+   try{
+    const result=await upstreamProductsApi.connect(supplierId,[source],groupId,"package");
+    await refresh();
+    setNotice(`已按套餐对接：共生成 ${result.count} 个商品，规格即上游套餐。`);
+    return;
+   }catch(error){await refresh();throw error;}
+  }
   try {
    const result=await connectWithConfirmation({key:`ddyidc-upstream-connect:${adminId}:${supplierId}:${p.id}`,supplierId,upstreamProductId:p.id,storage:window.localStorage,
     list:()=>upstreamProductsApi.allMappings(supplierId),
@@ -77,7 +90,7 @@ export function UpstreamProducts() {
  const fatal=[suppliers,catalog,mappings,local,groups].find(q=>q.error&&!q.data)?.error;
  return <>
   <PageHeader title="供应商映射" description="左侧查看上游完整商品目录，右侧对比全部本地商品。拖入右侧二级分类可直接对接。" actions={<Button variant="secondary" loading={catalog.isFetching||mappings.isFetching||local.isFetching} onClick={()=>{void Promise.all([catalog.refetch(),refresh()])}}>刷新目录</Button>}/>
-  <LayerCard className="mb-4 flex flex-wrap items-end justify-between gap-4 px-4 py-3"><Select label="供应商" value={supplierId} onValueChange={v=>{setSupplierId(v??"");setNotice("")}} items={Object.fromEntries((suppliers.data??[]).map(x=>[x.id,`${x.name}（${x.type}）`]))}/><Switch label="亏本交易拦截" checked={guard.data?.enabled??false} disabled={guardBusy||!guard.data} onCheckedChange={v=>{setGuardBusy(true);void upstreamProductsApi.setLossGuard(v).then(()=>guard.refetch()).catch(e=>setNotice(getApiMessage(e))).finally(()=>setGuardBusy(false))}}/></LayerCard>
+  <LayerCard className="mb-4 flex flex-wrap items-end justify-between gap-4 px-4 py-3"><Select label="供应商" value={supplierId} onValueChange={v=>{setSupplierId(v??"");setNotice("")}} items={Object.fromEntries((suppliers.data??[]).map(x=>[x.id,`${x.name}（${x.type}）`]))}/>{packagesSupported&&<Select label="对接方式" value={connectAs} onValueChange={v=>setConnectAs(v==="package"?"package":"line")} items={{line:"按线路（一个商品 + 多个规格）",package:"按套餐（每个套餐一个商品）"}}/>}<Switch label="亏本交易拦截" checked={guard.data?.enabled??false} disabled={guardBusy||!guard.data} onCheckedChange={v=>{setGuardBusy(true);void upstreamProductsApi.setLossGuard(v).then(()=>guard.refetch()).catch(e=>setNotice(getApiMessage(e))).finally(()=>setGuardBusy(false))}}/></LayerCard>
   {notice&&<div className="mb-4"><Banner title="操作提示" description={notice}/></div>}
   {(catalog.data?.warning||unknown>0)&&<div className="mb-4"><Banner variant="alert" title="部分上游分类信息未返回" description={catalog.data?.warning||`${unknown} 个商品未返回可识别分类层级，仍完整保留在未分组中。`}/></div>}
   <PageState loading={suppliers.isLoading||catalog.isLoading||mappings.isLoading||local.isLoading||groups.isLoading} error={fatal?getApiMessage(fatal):null} empty={!suppliers.isLoading&&!suppliers.data?.length} emptyTitle="请先添加供应商">
