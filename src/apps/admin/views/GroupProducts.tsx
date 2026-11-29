@@ -25,6 +25,7 @@ export function GroupProducts({ groupId, expanded, blocked, beginSave, endSave, 
   const [filter, setFilter] = useState("all");
   const products = useQuery({ queryKey: ["admin", "products", groupId], queryFn: () => adminProductsApi.list(groupId), enabled: expanded, staleTime: 60_000 });
   const specsQuery = useQuery({ queryKey: ["admin", "products", activeProduct?.id, "specs"], queryFn: () => adminProductsApi.specs(activeProduct!.id), enabled: Boolean(activeProduct) });
+  const specRows = specsQuery.data?.items ?? [];
   useEffect(() => {
     const first = specsQuery.data?.items[0];
     if (first) setRow({ ...first });
@@ -101,7 +102,31 @@ export function GroupProducts({ groupId, expanded, blocked, beginSave, endSave, 
         <LayerDialog.Description>{activeProduct ? `${activeProduct.name} · 调整规格、系统与售价，保存后立即生效。` : "调整商品规格与售价。"}</LayerDialog.Description>
         <LayerDialog.Body>
           <PageState loading={specsQuery.isLoading} error={specsQuery.error ? getApiMessage(specsQuery.error) : null}>
-            {row ? <div className="grid gap-6">
+            {specRows.length > 1 ? <div className="grid gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-kumo-strong">商品规格（{specRows.length} 条）</h3>
+                <p className="text-xs text-kumo-subtle">该商品的规格由上游套餐同步生成，一条对应一个可购买套餐；改名、上下架请在供应商映射里操作，这里只读。</p>
+              </div>
+              <div className="max-h-[420px] overflow-auto rounded border border-kumo-line">
+                <table className="w-full text-sm">
+                  <thead className="sticky top-0 bg-kumo-tint text-left text-kumo-subtle">
+                    <tr><th className="px-3 py-2">规格</th><th className="px-3 py-2">vCPU</th><th className="px-3 py-2">内存</th><th className="px-3 py-2">处理器</th><th className="px-3 py-2">参考月价</th><th className="px-3 py-2">套餐</th></tr>
+                  </thead>
+                  <tbody>
+                    {specRows.map((spec) => <tr key={spec.id} className="border-t border-kumo-line">
+                      <td className="px-3 py-2">{spec.name}</td>
+                      <td className="px-3 py-2">{spec.vcpu}</td>
+                      <td className="px-3 py-2">{spec.memory}</td>
+                      <td className="px-3 py-2">{spec.processorModel || "—"}</td>
+                      <td className="px-3 py-2">{spec.price.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-kumo-subtle">{spec.packageKey ?? "—"}</td>
+                    </tr>)}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-xs text-kumo-subtle">上游库存：{upstreamStock ?? "—"}</p>
+            </div> : null}
+            {specRows.length <= 1 && row ? <div className="grid gap-6">
               <section className="grid gap-3">
                 <div><h3 className="text-sm font-semibold text-kumo-strong">基础规格</h3><p className="text-xs text-kumo-subtle">实例的计算资源与处理器信息。</p></div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -139,7 +164,7 @@ export function GroupProducts({ groupId, expanded, blocked, beginSave, endSave, 
           {saveSpecs.error ? <Banner variant="error" title="保存失败" description={getApiMessage(saveSpecs.error)} /> : null}
         </LayerDialog.Body>
         <LayerDialog.Actions dismissLabel="取消">
-          <LayerDialog.Action loading={saveSpecs.isPending} disabled={!row || specsQuery.isLoading || Boolean(specsQuery.error) || saveSpecs.isPending} onClick={() => saveSpecs.mutate()}>保存规格</LayerDialog.Action>
+          <LayerDialog.Action loading={saveSpecs.isPending} disabled={!row || specRows.length > 1 || specsQuery.isLoading || Boolean(specsQuery.error) || saveSpecs.isPending} onClick={() => saveSpecs.mutate()}>保存规格</LayerDialog.Action>
         </LayerDialog.Actions>
       </LayerDialog.Content>
     </LayerDialog.Root>
