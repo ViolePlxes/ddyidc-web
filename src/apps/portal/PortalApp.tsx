@@ -35,6 +35,12 @@ const PublicProducts = lazy(() =>
     .portalPublic()
     .then((module) => ({ default: module.PublicProducts })),
 );
+const ConsoleProducts = lazy(() =>
+  routeModules.consoleProducts().then((module) => ({ default: module.ConsoleProducts })),
+);
+const ConsoleProductDetail = lazy(() =>
+  routeModules.consoleProductDetail().then((module) => ({ default: module.ConsoleProductDetail })),
+);
 const PublicProductDetail = lazy(() =>
   routeModules
     .portalPublic()
@@ -111,6 +117,26 @@ export function PortalApp() {
             element={
               <LazyRoute>
                 <PublicProductDetail />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/order"
+            element={
+              <LazyRoute>
+                <div className="mx-auto w-full max-w-[100rem]">
+                  <ConsoleProducts />
+                </div>
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/order/:id"
+            element={
+              <LazyRoute>
+                <div className="mx-auto w-full max-w-[100rem]">
+                  <ConsoleProductDetail publicView />
+                </div>
               </LazyRoute>
             }
           />

@@ -31,12 +31,12 @@ import {
   type NavigationGroup,
 } from "../../layouts/DashboardLayout";
 import { PortalLayout } from "../../layouts/PortalLayout";
-import { PortalShell } from "../../apps/portal/components/PortalShell";
 import {
   EntryGuard,
   NotFoundPage,
   SessionBoundary,
 } from "../../shared/router/EntryGuards";
+import { useParams } from "react-router-dom";
 import { useAuthStore } from "../../shared/stores/auth";
 import { LazyRoute } from "../../shared/router/LazyRoute";
 import { routeModules } from "../../shared/router/routeModules";
@@ -110,16 +110,6 @@ const OrderList = lazy(() =>
   routeModules
     .consoleOrders()
     .then((module) => ({ default: module.OrderList })),
-);
-const ConsoleProductDetail = lazy(() =>
-  routeModules
-    .consoleProductDetail()
-    .then((module) => ({ default: module.ConsoleProductDetail })),
-);
-const ConsoleProducts = lazy(() =>
-  routeModules
-    .consoleProducts()
-    .then((module) => ({ default: module.ConsoleProducts })),
 );
 const Certification = lazy(() => routeModules.consoleCertification().then(module => ({default: module.Certification})));
 const Profile = lazy(() =>
@@ -208,6 +198,7 @@ const consoleGroups: NavigationGroup[] = [
   {
     label: "资源与账单",
     items: [
+      { label: "订购产品", href: "/order", icon: PackageIcon, target: "_blank" },
       { label: "产品列表", href: "/user/productList.htm", icon: UsersIcon },
       { label: "统一账单", href: "/console/billing", icon: ReceiptIcon },
       { label: "财务中心", href: "/console/finance", icon: CreditCardIcon },
@@ -251,16 +242,14 @@ function UserGuard() {
 
 // The ordering routes are readable anonymously, so the layout switches instead of the
 // guard redirecting: a session gets the dashboard, a visitor gets the public chrome.
-// The ordering page lives on the site, not inside the user centre: it always renders
-// the marketing chrome, and a session only unlocks the purchase actions.
-function OrderEntryShell() {
-  return (
-    <PortalShell loginHref="/login" consoleHref="/console" mainClassName="w-full flex-1 px-4 pb-10 md:px-6">
-      <div className="mx-auto flex h-[calc(100svh-4rem)] min-h-0 w-full max-w-[100rem] flex-col pt-6">
-        <Outlet />
-      </div>
-    </PortalShell>
-  );
+// Ordering belongs to the site. The console keeps the old paths only as redirects, so
+// existing links keep working while there is exactly one ordering page.
+function OrderRedirect({ detail }: { detail?: boolean }) {
+  const { id } = useParams();
+  useEffect(() => {
+    window.location.replace(detail && id ? `/order/${encodeURIComponent(id)}` : "/order");
+  }, [detail, id]);
+  return null;
 }
 function UserDashboard() {
   const user = useAuthStore((state) => state.user);
@@ -340,25 +329,9 @@ export function ConsoleApp() {
   return (
     <Routes>
       <Route element={<UserSessionBoundary />}>
-        {/* Ordering is readable without a session; only the purchase action asks to sign in. */}
-        <Route element={<OrderEntryShell />}>
-          <Route
-            path="/console/products"
-            element={
-              <LazyRoute>
-                <ConsoleProducts />
-              </LazyRoute>
-            }
-          />
-          <Route
-            path="/console/products/:id"
-            element={
-              <LazyRoute>
-                <ConsoleProductDetail />
-              </LazyRoute>
-            }
-          />
-        </Route>
+        {/* Ordering lives on the site; these paths stay as redirects for old links. */}
+        <Route path="/console/products" element={<OrderRedirect />} />
+        <Route path="/console/products/:id" element={<OrderRedirect detail />} />
         <Route element={<UserGuard />}>
           <Route
             path="/console/instance/:instanceId/vnc"
