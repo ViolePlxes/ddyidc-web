@@ -53,3 +53,26 @@
 .marketing-footer-licenses{display:flex;flex-wrap:wrap;gap:2px 16px;padding:0 32px 16px;font-size:12px;line-height:18px;color:#727272}.marketing-footer-licenses>span{white-space:nowrap}.marketing-tencent-bottom .marketing-footer-licenses{padding:0;font-size:12px;line-height:20px;color:#727272}@media(max-width:1023px){.marketing-footer-licenses{padding:0 16px 16px}}.marketing-footer-licenses>span{white-space:normal}
 
 .marketing-footer-filing{white-space:nowrap}.marketing-footer-filing a{color:inherit;text-decoration:none}.marketing-footer-filing a:hover{color:#262626}@media(max-width:700px){.marketing-footer-filing{width:100%;white-space:normal}}
+
+/* Aliyun-style footer: white ground, dense link columns, small legal type. */
+.marketing-aliyun-footer{background:#fff;border-top:1px solid #ebebeb;color:#666;font:12px/1.8 Arial,"Microsoft Yahei",sans-serif;padding:0 24px 32px}
+.marketing-aliyun-frame{max-width:1180px;margin:0 auto}
+.marketing-aliyun-footer a{color:inherit;text-decoration:none;transition:color .2s}
+.marketing-aliyun-footer a:hover{color:#ff6a00}
+.marketing-aliyun-footer a:focus-visible{outline:2px solid #ff6a00;outline-offset:4px}
+.marketing-aliyun-main{display:grid;grid-template-columns:repeat(var(--marketing-footer-column-count,5),minmax(0,1fr)) 1.6fr;gap:24px;padding:36px 0 28px;border-bottom:1px solid #ebebeb}
+.marketing-aliyun-main h2{font-size:14px;line-height:24px;font-weight:700;color:#333;margin:0 0 12px}
+.marketing-aliyun-links>.marketing-footer-link,.marketing-aliyun-links>.marketing-footer-document{display:block;font-size:12px;line-height:28px}
+.marketing-aliyun-footer .marketing-footer-document button{font:inherit;color:inherit;padding:0}
+.marketing-aliyun-contact p{margin:0 0 12px;color:#999}
+.marketing-aliyun-contact-button{display:inline-block;border:1px solid #ff6a00;color:#ff6a00;padding:0 16px;line-height:28px}
+.marketing-aliyun-contact-button:hover{background:#ff6a00;color:#fff}
+.marketing-aliyun-bottom{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-top:20px}
+.marketing-aliyun-brand-row{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.marketing-aliyun-brand-row nav{display:flex;gap:16px;flex-wrap:wrap}
+.marketing-aliyun-brand-row .marketing-footer-link{font-size:12px;padding:0}
+.marketing-aliyun-brand{font-size:18px;line-height:24px;font-style:italic;font-weight:700;color:#333}
+.marketing-aliyun-bottom p{margin:0;line-height:22px;color:#999}
+.marketing-aliyun-region{border:1px solid #ebebeb;padding:4px 12px;color:#666;white-space:nowrap}
+@media(max-width:900px){.marketing-aliyun-main{grid-template-columns:repeat(3,minmax(0,1fr))}.marketing-aliyun-contact{grid-column:1/-1}.marketing-aliyun-bottom{flex-direction:column}}
+@media(max-width:520px){.marketing-aliyun-main{grid-template-columns:repeat(2,minmax(0,1fr))}}
