@@ -34,7 +34,7 @@ export function BottomCheckoutBar({
     <>
       <div
         data-checkout-bar
-        className={`${variant === "inline" ? "shrink-0 px-4 md:px-6 lg:px-8" : "sticky bottom-0 z-30 -mx-4 md:-mx-6 lg:-mx-8"} border-t border-kumo-line bg-kumo-base`}
+        className={`${variant === "inline" ? "shrink-0 px-4 md:px-6 lg:px-8" : "sticky bottom-0 z-30 mt-auto -mx-4 md:-mx-6 lg:-mx-8"} border-t border-kumo-line bg-kumo-base`}
       >
         <div className={`mx-auto w-full ${catalogContentWidth} ${variant === "inline" ? "" : "px-4 md:px-6 lg:px-8"}`}>
           <div className="py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:py-2.5 md:pb-2.5">
