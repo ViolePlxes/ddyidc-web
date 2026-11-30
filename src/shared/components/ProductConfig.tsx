@@ -725,7 +725,7 @@ export function ProductConfig({
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {detailPresentation === "popover" ? <Button variant="secondary" shape="square" className="size-9" icon={<ShoppingCartIcon />} aria-label="加入购物车" disabled={purchaseDisabled} onClick={addToCart} /> : null}
-          <Button variant="primary" className="min-h-11 min-w-28 text-base" disabled={purchaseDisabled} onClick={buyNow}>立即购买</Button>
+          <Button variant="primary" className="min-h-11 whitespace-nowrap px-6 text-base" disabled={purchaseDisabled} onClick={buyNow}>立即购买</Button>
         </div>
       </div>
       {barBlockedReason ? <p className="truncate text-sm text-kumo-danger" title={barBlockedReason}>{barBlockedReason}</p> : null}

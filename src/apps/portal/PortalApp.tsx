@@ -124,7 +124,7 @@ export function PortalApp() {
             path="/order"
             element={
               <LazyRoute>
-                <div className="mx-auto w-full max-w-[100rem]">
+                <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-[100rem] flex-col">
                   <ConsoleProducts />
                 </div>
               </LazyRoute>
@@ -134,7 +134,7 @@ export function PortalApp() {
             path="/order/:id"
             element={
               <LazyRoute>
-                <div className="mx-auto w-full max-w-[100rem]">
+                <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-[100rem] flex-col">
                   <ConsoleProductDetail publicView />
                 </div>
               </LazyRoute>
