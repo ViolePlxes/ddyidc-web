@@ -1,7 +1,7 @@
 import { InstanceSetting } from "./InstanceProductControls";
 import { adminBase } from "../utils/adminEntry";
 import { Dialog } from "./Dialog";
-import { Banner, Button, Input, LayerDialog, Radio, SensitiveInput, Textarea } from "@cloudflare/kumo";
+import { Banner, Button, Input, LayerDialog, Loader, Radio, SensitiveInput, Surface, Text, Textarea } from "@cloudflare/kumo";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -80,19 +80,19 @@ export function InstanceRenewal({instance,customerId}:{instance:InstanceDetail;c
    <LayerDialog.Title>实例续费</LayerDialog.Title>
    <LayerDialog.Description>选择续费周期，核对金额后用余额支付；金额以提交时的实时报价为准。</LayerDialog.Description>
    <LayerDialog.Body>
-    {options.isLoading?<div role="status" className="grid gap-3"><span className="text-sm text-kumo-subtle">正在获取续费周期与价格…</span><div className="h-8.5 animate-pulse rounded-lg bg-kumo-tint"/><div className="h-4 w-2/3 animate-pulse rounded bg-kumo-tint"/></div>:null}
+    {options.isLoading?<div role="status" className="flex items-center gap-2"><Loader/><Text variant="secondary">正在获取续费周期与价格…</Text></div>:null}
     {!options.isLoading&&items.length>0?<div className="grid gap-2">
      <Radio.Group legend="续费周期" orientation="horizontal" appearance="segmented" value={cycle} onValueChange={setCycle}>
       {items.map(item=><Radio.Item key={item.cycle} value={item.cycle} disabled={locked||Boolean(order)} label={`${item.label||renewalCycleLabels[item.cycle]||item.cycle} ¥${item.amount}`}/>)}
      </Radio.Group>
-     {selected?.discount&&Number(selected.discount)>0?<p className="text-sm text-kumo-subtle">原价 ¥{selected.listAmount}，已优惠 ¥{selected.discount}</p>:null}
-     {options.isFetching?<p role="status" className="text-sm text-kumo-subtle">正在刷新报价…</p>:null}
+     {selected?.discount&&Number(selected.discount)>0?<Text variant="secondary">原价 ¥{selected.listAmount}，已优惠 ¥{selected.discount}</Text>:null}
+     {options.isFetching?<Text role="status" variant="secondary">正在刷新报价…</Text>:null}
     </div>:null}
     {!options.isLoading&&!items.length?<div className="grid gap-2"><Banner variant="alert" title="暂未获取到续费报价" description="上游暂未返回可续费的周期与价格，请稍后重试。"/><Button size="sm" variant="secondary" loading={options.isFetching} onClick={()=>void options.refetch()}>重新获取报价</Button></div>:null}
     {options.error?<Banner variant="error" title={getApiMessage(options.error)}/>:null}
     {create.error?<Banner variant="error" title={getApiMessage(create.error)}/>:null}
     {pay.error?<Banner variant="error" title={getApiMessage(pay.error)}/>:null}
-    {order?<div className="grid gap-2 rounded-lg bg-kumo-tint px-4 py-3"><span className="text-sm text-kumo-subtle">续费订单 {order.orderNo}</span><strong className="text-lg text-kumo-strong">¥{order.amount}</strong>{!customerId?<PaymentDialog businessType="order" businessId={order.orderId} amountCents={Math.round(Number(order.amount)*100)} onPaid={refresh}/>:null}<Link className="text-kumo-link" to={customerId?`${adminBase}/customers/${customerId}/orders`:`/console/orders/${order.orderId}`}>查看续费订单</Link></div>:null}
+    {order?<Surface className="grid gap-2 p-4"><Text variant="secondary">续费订单 {order.orderNo}</Text><Text variant="heading">¥{order.amount}</Text>{!customerId?<PaymentDialog businessType="order" businessId={order.orderId} amountCents={Math.round(Number(order.amount)*100)} onPaid={refresh}/>:null}<Link className="text-kumo-link" to={customerId?`${adminBase}/customers/${customerId}/orders`:`/console/orders/${order.orderId}`}>查看续费订单</Link></Surface>:null}
     {pay.isSuccess?<Banner title="余额支付已受理，请以到期时间更新为准"/>:null}
    </LayerDialog.Body>
    <LayerDialog.Actions dismissLabel="关闭">
