@@ -31,13 +31,13 @@ import {
   type NavigationGroup,
 } from "../../layouts/DashboardLayout";
 import { PortalLayout } from "../../layouts/PortalLayout";
+import { PortalShell } from "../../apps/portal/components/PortalShell";
 import {
   EntryGuard,
   NotFoundPage,
   SessionBoundary,
 } from "../../shared/router/EntryGuards";
 import { useAuthStore } from "../../shared/stores/auth";
-import { PublicOrderChrome } from "../../shared/components/PublicOrderChrome";
 import { LazyRoute } from "../../shared/router/LazyRoute";
 import { routeModules } from "../../shared/router/routeModules";
 import {
@@ -254,7 +254,16 @@ function UserGuard() {
 // guard redirecting: a session gets the dashboard, a visitor gets the public chrome.
 function OrderEntryShell() {
   const user = useAuthStore((state) => state.user);
-  return user ? <UserDashboard /> : <PublicOrderChrome />;
+  if (user) return <UserDashboard />;
+  // A visitor gets the marketing site's own chrome, so the page reads as the public
+  // ordering entry rather than a cut-down console screen.
+  return (
+    <PortalShell loginHref="/login" consoleHref="/console" mainClassName="w-full flex-1 px-4 pb-10 md:px-6">
+      <div className="mx-auto w-full max-w-[88rem] pt-6">
+        <Outlet />
+      </div>
+    </PortalShell>
+  );
 }
 
 function UserDashboard() {

@@ -550,6 +550,10 @@ export function ProductConfig({
   const displayMonthly = stale ? lastAmounts.current.monthly : monthlyEquivalent;
   const displayRenewal = stale ? lastAmounts.current.renewal : nextRenewal;
   const displayUnit = stale ? lastAmounts.current.unit : unitPrice;
+  // Without a session there is no supplier quote; the reference price keeps the panel
+  // readable and the label says where the live number comes from.
+  const referencePrice = needSignIn ? `¥${product.price.toFixed(2)} 起` : undefined;
+  const referenceHint = needSignIn ? "登录后显示实时报价" : undefined;
   // The bar must say why it is blocked; the dialog keeps the detailed banners.
   // A quote refresh is not a block: it shows the Kumo Loader next to the amount
   // instead of a message that appears and disappears on every tweak.
@@ -604,16 +608,16 @@ export function ProductConfig({
           <span className="text-sm text-kumo-subtle">当前应付</span>
           {updating ? <Loader size="sm" aria-label="正在获取最新报价" /> : null}
         </div>
-        <strong className="text-sm font-semibold text-kumo-strong">{quoteBlocked && !stale ? "—" : `¥${displayTotal.toFixed(2)}`}</strong>
-        <span className="text-sm text-kumo-subtle">{product.name} · 单台本周期 {quoteBlocked && !stale ? "—" : `¥${displayUnit.toFixed(2)}`}</span>
+        <strong className="text-sm font-semibold text-kumo-strong">{referencePrice ?? (quoteBlocked && !stale ? "—" : `¥${displayTotal.toFixed(2)}`)}</strong>
+        <span className="text-sm text-kumo-subtle">{product.name} · {referenceHint ?? `单台本周期 ${quoteBlocked && !stale ? "—" : `¥${displayUnit.toFixed(2)}`}`}</span>
       </div>
       <div className="grid gap-2 border-t border-kumo-line pt-4 text-sm text-kumo-subtle">
         {selectedSpec ? <span>实例规格：{selectedSpec.name}</span> : <span>计算规格：{product.name}</span>}
         {selectedOptions.map((item) => <span key={`${item.id}-${item.field}`}>{item.displayName}：{withoutZeroPrice(item.displayValue)}</span>)}
         <span>购买周期：{selectedCycle?.label || cycleLabels[cycle] || cycle}</span>
         {detailPresentation === "dialog" ? <span>购买数量：{quantity} 台</span> : null}
-        <span>折合月费：{quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`} / 月</span>
-        <span>下次续费：{quoteBlocked && !stale ? "—" : `¥${displayRenewal.toFixed(2)}`}</span>
+        {needSignIn ? null : <span>折合月费：{quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`} / 月</span>}
+        {needSignIn ? null : <span>下次续费：{quoteBlocked && !stale ? "—" : `¥${displayRenewal.toFixed(2)}`}</span>}
       </div>
       {dynamicPricing && invalidCycle ? <Banner variant="error" title="此计费模式暂不可用" description="请选择已支持的计费周期，或联系管理员。"/> : null}
       {dynamicPricing && quoteQuery.error ? <Banner variant="error" title="报价未完成" description={getApiMessage(quoteQuery.error)} /> : null}
