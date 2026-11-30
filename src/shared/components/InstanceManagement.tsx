@@ -80,13 +80,13 @@ export function InstanceRenewal({instance,customerId}:{instance:InstanceDetail;c
    <LayerDialog.Title>实例续费</LayerDialog.Title>
    <LayerDialog.Description>选择续费周期，核对金额后用余额支付；金额以提交时的实时报价为准。</LayerDialog.Description>
    <LayerDialog.Body>
-    <Surface className="grid gap-3 p-4 sm:grid-cols-2">
-     <div className="grid min-w-0 gap-1"><Text variant="secondary">产品名称</Text><Text>{instance.productName||"—"}</Text></div>
-     <div className="grid min-w-0 gap-1"><Text variant="secondary">实例 ID</Text><Text>{instance.id}</Text></div>
-     <div className="grid min-w-0 gap-1"><Text variant="secondary">实例名称</Text><Text>{instance.name||"—"}</Text></div>
-     <div className="grid min-w-0 gap-1"><Text variant="secondary">实例 IP</Text><Text>{instance.primaryIp||instance.ipAddresses?.[0]||"—"}</Text></div>
-     {instance.remark?<div className="grid min-w-0 gap-1 sm:col-span-2"><Text variant="secondary">备注信息</Text><Text>{instance.remark}</Text></div>:null}
-    </Surface>
+    <dl className="grid min-w-0 gap-2">{([
+     ["产品名称",instance.productName||"—"],
+     ["实例 ID",instance.id],
+     ["实例名称",instance.name||"—"],
+     ["实例 IP",instance.primaryIp||instance.ipAddresses?.[0]||"—"],
+     ...(instance.remark?[["备注信息",instance.remark]]:[]),
+    ] as [string,string][]).map(([label,value])=><div key={label} className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-baseline gap-3"><dt className="text-left"><Text as="span" variant="secondary">{label}</Text></dt><dd className="min-w-0 break-words text-left"><Text as="span">{value}</Text></dd></div>)}</dl>
     {options.isLoading?<div role="status" className="flex items-center gap-2"><Loader/><Text variant="secondary">正在获取续费周期与价格…</Text></div>:null}
     {!options.isLoading&&items.length>0?<div className="grid gap-2">
      <Radio.Group legend="续费周期" orientation="horizontal" appearance="segmented" value={cycle} onValueChange={setCycle}>
