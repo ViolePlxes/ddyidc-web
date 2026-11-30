@@ -36,7 +36,10 @@ export function ImportInstanceDialog({ customerId }: { customerId: string }) {
   const items = products.data?.items ?? [];
   const labels = items.map(productLabel);
   const selected = items.find((item) => item.id === productId);
-  const validUpstream = /^[1-9]\d*$/.test(upstreamId.trim());
+  // A supplier instance id is whatever the vendor prints in its own console: some
+  // suppliers use a number, others a prefixed identifier such as "kk-…". Only the shape
+  // is checked here; the supplier call is what proves the id exists.
+  const validUpstream = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(upstreamId.trim());
   const save = useMutation({
     mutationFn: () => unwrap(adminRequest.post<ApiEnvelope<{ id: string }>>(`${base}/import`, {
       productId, upstreamInstanceId: upstreamId.trim(),
@@ -81,7 +84,7 @@ export function ImportInstanceDialog({ customerId }: { customerId: string }) {
             {!products.isLoading && !items.length ? <p className="text-sm text-kumo-subtle">暂无已对接产品，请先在商品管理中完成对接。</p> : null}
             {products.error && <Banner variant="error" title="读取产品失败" description={getApiMessage(products.error)} />}
           </div>
-          <Input label="上游实例 ID" description="填写开通后的实例编号，不是商品目录 ID。" inputMode="numeric" pattern="[1-9][0-9]*" required
+          <Input label="上游实例 ID" description="按上游后台显示的实例 ID 原样填写（可能是纯数字，也可能带字母前缀），不是商品目录 ID。" required
             value={upstreamId} onChange={(event) => setUpstreamId(event.target.value)} disabled={save.isPending} />
           {save.error && <Banner variant="error" title="未能保存实例" description={getApiMessage(save.error)} />}
         </div></LayerDialog.Body>
