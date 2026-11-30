@@ -1,7 +1,7 @@
 import { InstanceSetting } from "./InstanceProductControls";
 import { adminBase } from "../utils/adminEntry";
 import { Dialog } from "./Dialog";
-import { Banner, Button, Input, Select, SensitiveInput, Textarea } from "@cloudflare/kumo";
+import { Banner, Button, Input, LayerDialog, Radio, SensitiveInput, Textarea } from "@cloudflare/kumo";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -56,9 +56,13 @@ export function InstanceEdit({instance,customerId}:{instance:InstanceDetail;cust
  {(save.error||repair.error)&&<Banner variant="error" title={getApiMessage(save.error||repair.error)}/>}<div className="flex justify-end gap-2"><Button variant="secondary" disabled={save.isPending||repair.isPending} onClick={()=>setOpen(false)}>取消</Button><Button variant="secondary" loading={repair.isPending} disabled={save.isPending||!instance.upstreamInstanceId||upstream!==instance.upstreamInstanceId} onClick={()=>repair.mutate()}>仅修正商品关联</Button><Button loading={save.isPending} disabled={repair.isPending||!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(upstream.trim())} onClick={()=>save.mutate()}>保存并同步</Button></div>
  </Dialog></Dialog.Root>;
 }
+const renewalCycleLabels: Record<string, string> = { monthly: "月付", quarterly: "季付", semiannually: "半年付", annually: "年付" };
+
 export function InstanceRenewal({instance,customerId}:{instance:InstanceDetail;customerId?:string}){
  const [open,setOpen]=useState(()=>new URLSearchParams(window.location.search).get("action")==="renew");const [cycle,setCycle]=useState('');const [order,setOrder]=useState<RenewalOrder>();const api=instanceManagementApi(instance.id,customerId);const client=useQueryClient();
  const options=useQuery({queryKey:['renewal-options',customerId||'self',instance.id],queryFn:api.options,enabled:open,retry:false});
+ const items=options.data?.items??[];
+ const selected=items.find(item=>item.cycle===cycle);
  const refresh=async()=>{await client.invalidateQueries({queryKey:customerId?['admin','customer-instance',customerId,instance.id]:['instances',instance.id]})};
  const create=useMutation({mutationFn:async()=>{
   const latest=await api.options();const quote=latest.items.find(item=>item.cycle===cycle);
@@ -66,15 +70,37 @@ export function InstanceRenewal({instance,customerId}:{instance:InstanceDetail;c
   return api.renew(cycle,quote.quoteRevision);
  },onSuccess:setOrder});
  const pay=useMutation({mutationFn:()=>api.pay(order!.orderId),onSettled:refresh});
+ const locked=create.isPending||pay.isPending;
  if(instance.readOnly)return <Banner variant="secondary" title="当前仅开放信息查询，续费与自动续费暂未开放"/>;
  if(instance.status===6||instance.powerStatus==='deleted')return <Banner title="实例已删除，不支持续费"/>;
  return <div className="grid gap-3"><div className="flex items-center gap-3"><span>自动续费</span><InstanceSetting instance={instance} customerId={customerId} kind="auto" /></div>
- <Dialog.Root open={open} onOpenChange={value=>{if(!create.isPending&&!pay.isPending)setOpen(value)}}><Button variant="secondary" size="sm" disabled={instance.readOnly} onClick={()=>{setOpen(true);pay.reset();create.reset();setOrder(undefined);setCycle('')}}>续费</Button><Dialog className="grid gap-4 p-8"><Dialog.Title>实例续费</Dialog.Title><Dialog.Description>请选择续费周期和支付方式。</Dialog.Description>
- <Select label="续费周期" value={cycle} items={{"":"请选择续费周期",...Object.fromEntries((options.data?.items||[]).map(item=>[item.cycle,`${item.label||item.cycle} · ¥${item.amount}`]))}} onValueChange={value=>setCycle(value||'')} disabled={create.isPending||!!order}/>
-{(()=>{const q=(options.data?.items||[]).find(i=>i.cycle===cycle);return q?.discount&&Number(q.discount)>0?<p className="text-sm text-kumo-subtle">原价 ¥{q.listAmount}，已优惠 ¥{q.discount}</p>:null})()}
- {options.error&&<Banner variant="error" title={getApiMessage(options.error)}/>}{create.error&&<Banner variant="error" title={getApiMessage(create.error)}/>}{pay.error&&<Banner variant="error" title={getApiMessage(pay.error)}/>}
- {!order?<Button disabled={instance.readOnly||!cycle||options.isLoading} loading={create.isPending} onClick={()=>create.mutate()}>创建续费订单</Button>:<><p>订单 {order.orderNo} · ¥{order.amount}</p><Button disabled={instance.readOnly||pay.isPending||pay.isSuccess} loading={pay.isPending} onClick={()=>pay.mutate()}>确认余额支付 ¥{order.amount}</Button>{!customerId&&<PaymentDialog businessType="order" businessId={order.orderId} amountCents={Math.round(Number(order.amount)*100)} onPaid={refresh}/>}<Link className="text-kumo-link" to={customerId?`${adminBase}/customers/${customerId}/orders`:`/console/orders/${order.orderId}`}>查看续费订单</Link></>}
- {pay.isSuccess&&<Banner title="余额支付已受理，请以到期时间更新为准"/>}<Button variant="secondary" disabled={create.isPending||pay.isPending} onClick={()=>setOpen(false)}>关闭</Button></Dialog></Dialog.Root></div>;
+ <LayerDialog.Root open={open} onOpenChange={value=>{if(!locked)setOpen(value)}} dismissDisabled={locked}>
+  <Button variant="secondary" size="sm" disabled={instance.readOnly} onClick={()=>{setOpen(true);pay.reset();create.reset();setOrder(undefined);setCycle('')}}>续费</Button>
+  <LayerDialog.Content size="base" closeLabel="关闭">
+   <LayerDialog.Title>实例续费</LayerDialog.Title>
+   <LayerDialog.Description>选择续费周期，核对金额后用余额支付；金额以提交时的实时报价为准。</LayerDialog.Description>
+   <LayerDialog.Body>
+    {options.isLoading?<div role="status" className="grid gap-3"><span className="text-sm text-kumo-subtle">正在获取续费周期与价格…</span><div className="h-8.5 animate-pulse rounded-lg bg-kumo-tint"/><div className="h-4 w-2/3 animate-pulse rounded bg-kumo-tint"/></div>:null}
+    {!options.isLoading&&items.length>0?<div className="grid gap-2">
+     <Radio.Group legend="续费周期" orientation="horizontal" appearance="segmented" value={cycle} onValueChange={setCycle}>
+      {items.map(item=><Radio.Item key={item.cycle} value={item.cycle} disabled={locked||Boolean(order)} label={`${item.label||renewalCycleLabels[item.cycle]||item.cycle} ¥${item.amount}`}/>)}
+     </Radio.Group>
+     {selected?.discount&&Number(selected.discount)>0?<p className="text-sm text-kumo-subtle">原价 ¥{selected.listAmount}，已优惠 ¥{selected.discount}</p>:null}
+     {options.isFetching?<p role="status" className="text-sm text-kumo-subtle">正在刷新报价…</p>:null}
+    </div>:null}
+    {!options.isLoading&&!items.length?<div className="grid gap-2"><Banner variant="alert" title="暂未获取到续费报价" description="上游暂未返回可续费的周期与价格，请稍后重试。"/><Button size="sm" variant="secondary" loading={options.isFetching} onClick={()=>void options.refetch()}>重新获取报价</Button></div>:null}
+    {options.error?<Banner variant="error" title={getApiMessage(options.error)}/>:null}
+    {create.error?<Banner variant="error" title={getApiMessage(create.error)}/>:null}
+    {pay.error?<Banner variant="error" title={getApiMessage(pay.error)}/>:null}
+    {order?<div className="grid gap-2 rounded-lg bg-kumo-tint px-4 py-3"><span className="text-sm text-kumo-subtle">续费订单 {order.orderNo}</span><strong className="text-lg text-kumo-strong">¥{order.amount}</strong>{!customerId?<PaymentDialog businessType="order" businessId={order.orderId} amountCents={Math.round(Number(order.amount)*100)} onPaid={refresh}/>:null}<Link className="text-kumo-link" to={customerId?`${adminBase}/customers/${customerId}/orders`:`/console/orders/${order.orderId}`}>查看续费订单</Link></div>:null}
+    {pay.isSuccess?<Banner title="余额支付已受理，请以到期时间更新为准"/>:null}
+   </LayerDialog.Body>
+   <LayerDialog.Actions dismissLabel="关闭">
+    {order?<LayerDialog.Action loading={pay.isPending} disabled={pay.isSuccess} onClick={()=>pay.mutate()}>确认余额支付 ¥{order.amount}</LayerDialog.Action>
+     :<LayerDialog.Action loading={create.isPending} disabled={instance.readOnly||!cycle||options.isLoading} onClick={()=>create.mutate()}>{create.isPending?'正在确认最新报价…':'创建续费订单'}</LayerDialog.Action>}
+   </LayerDialog.Actions>
+  </LayerDialog.Content>
+ </LayerDialog.Root></div>;
 }
 export function InstanceOrder({instance,customerId}:{instance:InstanceDetail;customerId?:string}){
  if(instance.orderNo)return <Link className="text-kumo-link hover:underline" to={customerId?`${adminBase}/customers/${customerId}/orders`:`/console/orders/${instance.orderId}`}>{instance.orderNo}</Link>;
