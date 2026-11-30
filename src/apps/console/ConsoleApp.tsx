@@ -259,7 +259,7 @@ function OrderEntryShell() {
   // ordering entry rather than a cut-down console screen.
   return (
     <PortalShell loginHref="/login" consoleHref="/console" mainClassName="w-full flex-1 px-4 pb-10 md:px-6">
-      <div className="mx-auto w-full max-w-[88rem] pt-6">
+      <div className="mx-auto flex h-[calc(100svh-4rem)] min-h-0 w-full max-w-[88rem] flex-col pt-6">
         <Outlet />
       </div>
     </PortalShell>
