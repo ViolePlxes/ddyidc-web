@@ -249,6 +249,13 @@ function UserGuard() {
   );
 }
 
+// The ordering routes are readable anonymously, so the layout switches instead of the
+// guard redirecting: a session gets the dashboard, a visitor gets the public chrome.
+function OrderEntryShell() {
+  const user = useAuthStore((state) => state.user);
+  return user ? <UserDashboard /> : <PortalLayout />;
+}
+
 function UserDashboard() {
   const user = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
@@ -327,6 +334,25 @@ export function ConsoleApp() {
   return (
     <Routes>
       <Route element={<UserSessionBoundary />}>
+        {/* Ordering is readable without a session; only the purchase action asks to sign in. */}
+        <Route element={<OrderEntryShell />}>
+          <Route
+            path="/console/products"
+            element={
+              <LazyRoute>
+                <ConsoleProducts />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/console/products/:id"
+            element={
+              <LazyRoute>
+                <ConsoleProductDetail />
+              </LazyRoute>
+            }
+          />
+        </Route>
         <Route element={<UserGuard />}>
           <Route
             path="/console/instance/:instanceId/vnc"
@@ -364,22 +390,6 @@ export function ConsoleApp() {
               element={
                 <LazyRoute>
                   <ComponentsPage />
-                </LazyRoute>
-              }
-            />
-            <Route
-              path="/console/products"
-              element={
-                <LazyRoute>
-                  <ConsoleProducts />
-                </LazyRoute>
-              }
-            />
-            <Route
-              path="/console/products/:id"
-              element={
-                <LazyRoute>
-                  <ConsoleProductDetail />
                 </LazyRoute>
               }
             />
