@@ -1,28 +1,51 @@
 import { useEffect, useRef, useState } from "react";
 
-// The footer is the Aliyun replica kit, embedded as-is: the kit owns every style, the page
-// only picks the desktop or mobile document and keeps the frame tall enough for it.
-const PC_SRC = "/footer/aliyun/aliyun-footer.html";
-const MOBILE_SRC = "/footer/aliyun/mobile/aliyun-mobile-footer.html";
-const PC_HEIGHT = 520;
-const MOBILE_HEIGHT = 324;
+// The footer is the Aliyun replica kit and the kit owns every style. The site sends
+// `X-Frame-Options: DENY`, so the document is fetched as text and rendered with srcDoc: the
+// kit's styles stay isolated and the frame is not subject to the framing header. A <base>
+// keeps its relative css/ and img/ paths pointing at its own directory.
+const VARIANTS = {
+  desktop: { src: "/footer/aliyun/aliyun-footer.html", base: "/footer/aliyun/", height: 520 },
+  mobile: { src: "/footer/aliyun/mobile/aliyun-mobile-footer.html", base: "/footer/aliyun/mobile/", height: 324 },
+} as const;
+
 const MOBILE_QUERY = "(max-width: 767px)";
 
 export function SiteFooterFrame() {
   const frame = useRef<HTMLIFrameElement>(null);
   const mobile = useMediaQuery(MOBILE_QUERY);
-  const [height, setHeight] = useState(mobile ? MOBILE_HEIGHT : PC_HEIGHT);
+  const variant = mobile ? VARIANTS.mobile : VARIANTS.desktop;
+  const [markup, setMarkup] = useState<string>();
+  const [height, setHeight] = useState<number>(variant.height);
+
+  useEffect(() => {
+    let active = true;
+    setMarkup(undefined);
+    fetch(variant.src)
+      .then((response) => (response.ok ? response.text() : Promise.reject(new Error(String(response.status)))))
+      .then((text) => {
+        if (!active) return;
+        const base = `<base href="${variant.base}">`;
+        setMarkup(text.includes("<head>") ? text.replace("<head>", `<head>${base}`) : base + text);
+      })
+      .catch(() => {
+        if (active) setMarkup("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [variant.base, variant.src]);
 
   const measure = () => {
     const doc = frame.current?.contentDocument;
     if (!doc) return;
     const next = Math.max(doc.documentElement.scrollHeight, doc.body?.scrollHeight ?? 0);
-    setHeight(next > 0 ? next : mobile ? MOBILE_HEIGHT : PC_HEIGHT);
+    if (next > 0) setHeight(next);
   };
 
   useEffect(() => {
-    setHeight(mobile ? MOBILE_HEIGHT : PC_HEIGHT);
-  }, [mobile]);
+    setHeight(variant.height);
+  }, [variant.height]);
 
   useEffect(() => {
     window.addEventListener("resize", measure);
@@ -32,12 +55,11 @@ export function SiteFooterFrame() {
   return (
     <iframe
       ref={frame}
-      src={mobile ? MOBILE_SRC : PC_SRC}
+      srcDoc={markup ?? ""}
       title="网站页脚"
-      loading="lazy"
       onLoad={() => {
         measure();
-        // Lazy images inside the kit settle after load; measure again once they have.
+        // The kit loads images lazily; measure again once they have settled.
         window.setTimeout(measure, 400);
       }}
       style={{ display: "block", width: "100%", height, border: 0 }}
