@@ -15,8 +15,6 @@ import { catalogCell, catalogTableColumns } from "../../../shared/components/cat
 import { OrderStepsBreadcrumbs } from "../../../shared/components/OrderStepsBreadcrumbs";
 import { MobileCatalogSpecs } from "../../../shared/components/MobileSpecList";
 import { useCatalogDesktopLayout } from "../../../shared/hooks/useMediaQuery";
-import { useFillingPageSize } from "../../../shared/hooks/useFillingPageSize";
-import { usePaneFillHeight } from "../../../shared/hooks/usePaneFillHeight";
 import { ProductConfig } from "../../../shared/components/ProductConfig";
 import { scrollToProductStep } from "../../../shared/components/ProductSteps";
 import { Tabs } from "../../../shared/components/Tabs";
@@ -168,8 +166,6 @@ export function IntegratedProductCatalog() {
   }, []);  const desktop = useCatalogDesktopLayout();
   const specHost = useRef<HTMLDivElement>(null);
   // The page fills the pane, its content scrolls above the fixed checkout bar.
-  const pageRoot = useRef<HTMLDivElement>(null);
-  usePaneFillHeight(pageRoot, `${desktop}`);
   const primaryGroups = useMemo(() => buildPrimaryGroups(products, groups), [groups, products]);
   const selectedGroup = primaryGroups.has(selectedGroupId) ? selectedGroupId : (primaryGroups.keys().next().value ?? "all");
   const children = secondaryGroups(groups, selectedGroup);
@@ -192,21 +188,9 @@ export function IntegratedProductCatalog() {
       void productsQuery.refetch();
     }
   }, [catalogIssue, productsQuery.isFetching, productsQuery.refetch]);
-  // Rows fill the space above the pagination and the sticky checkout bar, so the
-  // spec list never makes the page scroll just to see its own footer.
-  const perPage = useFillingPageSize({
-    host: specHost,
-    paneSelector: "[data-order-scroll]",
-    resetKey: `${desktop}:${selectedGroup}:${secondary?.id ?? ""}`,
-    dataKey: `${linkedProducts.length}:${productsQuery.isLoading ? 1 : 0}`,
-    reserveSelectors: ["[data-catalog-pagination]"],
-    reserve: 20,
-    reserveChrome: false,
-    headSelector: desktop ? "thead" : undefined,
-    rowSelector: desktop ? "tbody tr" : "[data-fill-row]",
-    rowGap: desktop ? 0 : 12,
-  });
-  useEffect(() => { setPage(1); }, [perPage]);
+  // A fixed page size: the ordering page is a document that scrolls, so there is no
+  // pane to fill and no reason to shrink the list to fit one.
+  const perPage = 10;
   const retryCatalog = () => { void productsQuery.refetch(); };
   const copyDiagnostic = async () => {
     const diagnostic = {
@@ -248,7 +232,7 @@ export function IntegratedProductCatalog() {
   };
   // Category switches clear the selection. When page size changes (breakpoint or
   // the detail panel) the page returns to 1 but the picked SKU stays configured.
-  const orderScroll = () => document.querySelector<HTMLElement>("[data-order-scroll]") ?? document.querySelector<HTMLElement>("[data-dashboard-scroll]");
+  const orderScroll = () => document.scrollingElement as HTMLElement | null;
   const keepSpecsVisible = () => {
     const pane = orderScroll();
     const target = document.getElementById("catalog-specifications");
@@ -262,14 +246,14 @@ export function IntegratedProductCatalog() {
     <PageState loading={productsQuery.isLoading} keepContent>
       {/* The page owns the pane height: the content scrolls in its own region and
           the checkout bar keeps a real bottom row instead of floating over it. */}
-      <div ref={pageRoot} className="-mx-4 -mb-4 flex min-h-0 min-w-0 flex-col md:-mx-6 md:-mb-6 lg:-mx-8 lg:-mb-8">
-        <div data-order-scroll className="min-h-0 flex-1 overflow-y-auto px-4 md:px-6 lg:px-8">
+      <div className="flex min-h-0 min-w-0 flex-col">
+        <div>
           <PageHeader title="订购产品" description="选择分类和计算规格，再配置资源与购买周期。" />
           {/* The trail sticks to the top of the content region and stays visible
               while the configuration is edited, so the step jump is always reachable. */}
           <div
             data-order-steps
-            className="sticky top-0 z-20 -mx-4 mt-5 border-b border-kumo-line bg-kumo-canvas px-4 py-2 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8"
+            className="sticky top-16 z-20 -mx-4 mt-5 border-b border-kumo-line bg-kumo-canvas px-4 py-2 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8"
           >
             <div className={`mx-auto w-full ${catalogContentWidth}`}>
               <OrderStepsBreadcrumbs steps={orderSteps.steps} clipboardText={orderSteps.clipboard || undefined} />
@@ -333,7 +317,6 @@ export function IntegratedProductCatalog() {
           </div>
         </div>
         <BottomCheckoutBar
-          variant="inline"
           onBar={setBillBar}
           placeholder={configReady ? null : configLoading && product && !configError && barSnapshot.current ? (
             <div inert className="pointer-events-none select-none">{barSnapshot.current}</div>
