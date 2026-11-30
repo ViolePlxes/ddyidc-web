@@ -691,7 +691,7 @@ export function ProductConfig({
           >当前配置</button>
         }
       />
-      <Popover.Content side="top" sideOffset={8} className="max-h-[min(70vh,32rem)] w-[24rem] max-w-[calc(100vw-2rem)] overflow-y-auto p-0">
+      <Popover.Content side="top" sideOffset={8} className="max-h-[min(70vh,32rem)] w-[min(30rem,calc(100vw-2rem))] max-w-none overflow-y-auto p-0">
         <div onMouseEnter={openDetailPopover} onMouseLeave={scheduleDetailClose} className="grid">
           {bill}
         </div>

@@ -341,13 +341,13 @@ export function IntegratedProductCatalog() {
                   <span className="hidden whitespace-nowrap text-sm text-kumo-subtle xl:inline">配置费用</span>
                   <strong className="text-2xl font-semibold leading-none text-kumo-danger">—</strong>
                   <span className="hidden whitespace-nowrap text-sm text-kumo-subtle xl:inline">折合 —/月</span>
+                  <span className="truncate text-sm text-kumo-subtle">{configError ? "配置暂不可用，请重试" : productsQuery.isLoading ? "正在加载商品目录" : "请选择计算规格后查看价格"}</span>
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   <Button variant="secondary" shape="square" className="size-9" icon={<ShoppingCartIcon />} aria-label="加入购物车" disabled />
-                  <Button variant="primary" className="min-h-11 min-w-28 text-base" disabled>立即购买</Button>
+                  <Button variant="primary" className="min-h-11 whitespace-nowrap px-6 text-base" disabled>立即购买</Button>
                 </div>
               </div>
-              <p className="truncate text-sm text-kumo-subtle">{configError ? "配置暂不可用，请重试" : productsQuery.isLoading ? "正在加载商品目录" : "请选择计算规格后查看价格"}</p>
             </div>
           )}
         />
