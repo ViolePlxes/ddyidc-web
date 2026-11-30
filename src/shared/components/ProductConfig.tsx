@@ -17,11 +17,13 @@ import type {
   ProductSpec,
 } from "../api/console";
 import { useCartStore } from "../stores/cart";
+import { useAuthStore } from "../stores/auth";
 import { InstancePasswordInput } from "./InstancePasswordInput";
 import { generatePassword } from "../utils/credentials";
 import { instancePasswordIssues } from "../utils/instancePassword";
 import { cycleLabels } from "../utils/format";
 import { saveOrderDraft } from "../utils/orderDraft";
+import { clearOrderPrefill, readOrderPrefill, saveOrderPrefill } from "../utils/orderPrefill";
 import { isUpstreamProduct } from "../utils/productCatalog";
 import { choiceLabel, isQuantityOption, configurationVisible, configurationInitialValue, configurationArray, configurationDisplayValue, isAdjustableOption, optionIndex, optionValueAt, usesResourceSlider, isResourceOption, optionValueCount, withoutZeroPrice, parseSpecConfig } from "../utils/productOptions";
 import { Slider } from "../vendor/kumo-slider/Slider";
@@ -323,7 +325,9 @@ export function ProductConfig({
     detailCloseTimer.current = window.setTimeout(() => setDetailPopoverOpen(false), 150);
   };
   const customFieldSchema=orderPage?.customFields??[];
-  const [customFields,setCustomFields]=useState<Record<string,string>>({});
+  // Restore what the visitor configured before being sent to sign in.
+  const [prefill] = useState(() => readOrderPrefill(product.id));
+  const [customFields,setCustomFields]=useState<Record<string,string>>(() => prefill?.customFields ?? {});
   useEffect(()=>setCustomFields({}),[product.id]);
   const customFieldsMissing=customFieldsIncomplete(customFieldSchema,customFields);
   const options = useMemo(() => orderPage?.configOptions ?? product.configOptions ?? [], [orderPage, product.configOptions]);
@@ -332,13 +336,17 @@ export function ProductConfig({
   const cycles = useMemo(() => !product.readOnly && orderPage?.cycles?.length
     ? orderPage.cycles
     : [{ billingcycle: product.cycle || "monthly", label: cycleLabels[product.cycle] ?? product.cycle ?? "月付", price: product.price, setupFee: 0 }], [orderPage, product.cycle, product.price, product.readOnly]);
-  const [selected, setSelected] = useState<Record<string, string>>({});
-  const [selectedSpecId, setSelectedSpecId] = useState(product.specs[0]?.id ?? "");
-  const [cycle, setCycle] = useState(cycles[0]?.billingcycle ?? "monthly");
-  const [quantity, setQuantity] = useState(1);
+  const [selected, setSelected] = useState<Record<string, string>>(() => prefill?.config ?? {});
+  const [selectedSpecId, setSelectedSpecId] = useState(prefill?.specId ?? product.specs[0]?.id ?? "");
+  const [cycle, setCycle] = useState(prefill?.cycle ?? cycles[0]?.billingcycle ?? "monthly");
+  const [quantity, setQuantity] = useState(prefill?.quantity ?? 1);
   // The quantity is editable in the middle of the stepper (Kumo Pagination
   // style): a draft string keeps typing natural, and blur/Enter clamps 1–10.
   const [quantityDraft, setQuantityDraft] = useState("1");
+  // Keep the current shape recoverable while the visitor is away signing in.
+  useEffect(() => {
+    saveOrderPrefill({ productId: product.id, config: selected, specId: selectedSpecId, cycle, quantity, customFields });
+  }, [product.id, selected, selectedSpecId, cycle, quantity, customFields]);
   useEffect(() => setQuantityDraft(String(quantity)), [quantity]);
   const commitQuantity = () => {
     const parsed = Number.parseInt(quantityDraft, 10);
@@ -356,6 +364,11 @@ export function ProductConfig({
   const imageGridRef = useRef<HTMLDivElement>(null);
   const certification = useCertificationGate();
   const addCart = useCartStore((state) => state.add);
+  // A visitor who is not signed in may still read and configure this page, so the
+  // purchase actions hand off to the sign-in page instead of being dead buttons.
+  const sessionUser = useAuthStore((state) => state.user);
+  const needSignIn = !sessionUser;
+  const signInHref = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
 
   useEffect(() => {
     const next = Object.fromEntries(options.map((option) => [option.id, initialValue(option)]));
@@ -470,7 +483,7 @@ export function ProductConfig({
   const [settledQuoteKey,setSettledQuoteKey] = useState(quoteKey);
   const [quoteExpired,setQuoteExpired] = useState(false);
   useEffect(()=>{const timer=window.setTimeout(()=>setSettledQuoteKey(quoteKey),300);return ()=>window.clearTimeout(timer);},[quoteKey]);
-  const quoteQuery=useQuery({queryKey:["product-quote",settledQuoteKey],queryFn:({signal})=>consoleApi.productQuote(JSON.parse(settledQuoteKey),signal),enabled:dynamicPricing&&!customFieldsMissing&&Boolean(orderPage)&&settledQuoteKey===quoteKey,retry:false,staleTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false});
+  const quoteQuery=useQuery({queryKey:["product-quote",settledQuoteKey],queryFn:({signal})=>consoleApi.productQuote(JSON.parse(settledQuoteKey),signal),enabled:Boolean(sessionUser)&&dynamicPricing&&!customFieldsMissing&&Boolean(orderPage)&&settledQuoteKey===quoteKey,retry:false,staleTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false});
   useEffect(()=>{setQuoteExpired(false);if(!quoteQuery.data)return;const timer=window.setTimeout(()=>setQuoteExpired(true),Math.max(0,quoteQuery.data.expiresAt*1000-Date.now()));return ()=>window.clearTimeout(timer);},[quoteQuery.data]);
   const liveQuote=settledQuoteKey===quoteKey&&!quoteExpired&&!quoteQuery.isFetching&&!quoteQuery.error?quoteQuery.data:undefined;
   const invalidCycle=!((selectedCycle?.billingcycle??cycle) in cycleMonths);
@@ -521,9 +534,9 @@ export function ProductConfig({
     { id: anchor("purchase"), title: "购买信息" },
   ];
   // One purchase gate for the desktop bill and the bottom checkout bar.
-  const purchaseDisabled = product.readOnly || billLoading || quoteBlocked || outOfStock || specsUnavailable || certification.busy || passwordIssues.length > 0;
-  const addToCart = () => void certification.run(() => addCart(draft()));
-  const buyNow = () => void certification.run(() => { saveOrderDraft(draft()); if (window.location.pathname.startsWith("/console")) navigate("/order/confirm", { viewTransition: true }); else window.location.assign("/order/confirm"); });
+  const purchaseDisabled = product.readOnly || outOfStock || specsUnavailable || (!needSignIn && (billLoading || quoteBlocked || certification.busy || passwordIssues.length > 0));
+  const addToCart = () => needSignIn ? window.location.assign(signInHref) : void certification.run(() => addCart(draft()));
+  const buyNow = () => needSignIn ? window.location.assign(signInHref) : void certification.run(() => { saveOrderDraft(draft()); clearOrderPrefill(product.id); if (window.location.pathname.startsWith("/console")) navigate("/order/confirm", { viewTransition: true }); else window.location.assign("/order/confirm"); });
   const updating = billLoading || (dynamicPricing && !customFieldsMissing && (settledQuoteKey !== quoteKey || quoteQuery.isFetching || quoteQuery.isPending));
   // While a new quote is in flight `liveQuote` is dropped, so keep the last
   // confirmed amounts on screen and mark the refresh with a Loader instead of
@@ -540,7 +553,7 @@ export function ProductConfig({
   // The bar must say why it is blocked; the dialog keeps the detailed banners.
   // A quote refresh is not a block: it shows the Kumo Loader next to the amount
   // instead of a message that appears and disappears on every tweak.
-  const barBlockedReason = billLoading ? "正在加载配置"
+  const barBlockedReason = needSignIn ? "登录后即可下单，实时报价在登录后显示" : billLoading ? "正在加载配置"
     : product.readOnly ? "当前仅开放规格查询，暂不可购买"
     : outOfStock ? "所选规格库存不足，暂不可购买"
     : specsUnavailable ? "规格信息暂不可用"
