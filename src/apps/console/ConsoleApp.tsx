@@ -203,7 +203,6 @@ const consoleGroups: NavigationGroup[] = [
     label: "概览",
     items: [
       { label: "控制台总览", href: "/console", icon: HouseIcon },
-      { label: "订购产品", href: "/console/products", icon: PackageIcon },
     ],
   },
   {
@@ -252,20 +251,17 @@ function UserGuard() {
 
 // The ordering routes are readable anonymously, so the layout switches instead of the
 // guard redirecting: a session gets the dashboard, a visitor gets the public chrome.
+// The ordering page lives on the site, not inside the user centre: it always renders
+// the marketing chrome, and a session only unlocks the purchase actions.
 function OrderEntryShell() {
-  const user = useAuthStore((state) => state.user);
-  if (user) return <UserDashboard />;
-  // A visitor gets the marketing site's own chrome, so the page reads as the public
-  // ordering entry rather than a cut-down console screen.
   return (
     <PortalShell loginHref="/login" consoleHref="/console" mainClassName="w-full flex-1 px-4 pb-10 md:px-6">
-      <div className="mx-auto flex h-[calc(100svh-4rem)] min-h-0 w-full max-w-[88rem] flex-col pt-6">
+      <div className="mx-auto flex h-[calc(100svh-4rem)] min-h-0 w-full max-w-[100rem] flex-col pt-6">
         <Outlet />
       </div>
     </PortalShell>
   );
 }
-
 function UserDashboard() {
   const user = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
