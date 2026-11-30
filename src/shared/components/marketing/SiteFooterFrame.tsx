@@ -39,7 +39,10 @@ export function SiteFooterFrame() {
   const measure = () => {
     const doc = frame.current?.contentDocument;
     if (!doc) return;
-    const next = Math.max(doc.documentElement.scrollHeight, doc.body?.scrollHeight ?? 0);
+    // Body height is the footer's own height; documentElement.scrollHeight is at least the
+    // frame height, which would leave a blank band under the kit.
+    const body = doc.body;
+    const next = body ? Math.ceil(body.getBoundingClientRect().height) : doc.documentElement.scrollHeight;
     if (next > 0) setHeight(next);
   };
 
