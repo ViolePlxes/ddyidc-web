@@ -524,7 +524,6 @@ export function ProductConfig({
     password: options.length || customFieldSchema.length ? password : "",
   });
 
-  const externalBill = billTarget !== undefined || billBar !== undefined;
   const anchor = (name: string) => `product-${product.id}-${name}`;
   const steps = [
     ...(catalogSelection ? [{ id: "catalog-specifications", title: "计算规格" }] : []),
@@ -601,7 +600,7 @@ export function ProductConfig({
   const bill = (
     <LayerCard
       aria-busy={billLoading}
-      className={` ${externalBill ? "grid gap-5 px-5 py-4" : "sticky top-20 grid gap-5 px-5 py-4"}${billLoading ? " pointer-events-none" : ""}`}
+      className={`grid gap-5 px-5 py-4${billLoading ? " pointer-events-none" : ""}`}
     >
       <div className="grid gap-1">
         <div className="flex items-center justify-between gap-3">
@@ -720,9 +719,9 @@ export function ProductConfig({
         <span aria-hidden className="hidden h-8 w-px shrink-0 bg-kumo-line xl:block" />
         <div className="flex min-w-0 items-center gap-2">
           <span className="hidden whitespace-nowrap text-sm text-kumo-subtle xl:inline">配置费用</span>
-          <strong className="text-2xl font-semibold leading-none text-kumo-danger">{quoteBlocked && !stale ? "—" : `¥${displayTotal.toFixed(2)}`}</strong>
+          <strong className="text-2xl font-semibold leading-none text-kumo-danger">{referencePrice ?? (quoteBlocked && !stale ? "—" : `¥${displayTotal.toFixed(2)}`)}</strong>
           <span className="grid size-4 shrink-0 place-items-center">{updating ? <Loader size="sm" aria-label="正在获取最新报价" /> : null}</span>
-          <span className="hidden whitespace-nowrap text-sm text-kumo-subtle 2xl:inline">折合 {quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`}/月</span>
+          {needSignIn ? null : <span className="hidden whitespace-nowrap text-sm text-kumo-subtle 2xl:inline">折合 {quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`}/月</span>}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {detailPresentation === "popover" ? <Button variant="secondary" shape="square" className="size-9" icon={<ShoppingCartIcon />} aria-label="加入购物车" disabled={purchaseDisabled} onClick={addToCart} /> : null}
@@ -741,7 +740,7 @@ export function ProductConfig({
     <>
       <div
         aria-busy={billLoading}
-        className={`${externalBill ? "grid items-start gap-6" : "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]"}${billLoading ? " pointer-events-none" : ""}`}
+        className={`grid items-start gap-6${billLoading ? " pointer-events-none" : ""}`}
       >
         <div className="grid gap-5">
         {regionOption && isAdjustableOption(regionOption) && configurationVisible(regionOption, effectiveSelection) ? (
@@ -824,7 +823,6 @@ export function ProductConfig({
         <LayerCard className=" grid gap-2 px-5 py-4"><h2 className="text-lg font-semibold text-kumo-strong">退订规则</h2><p className="text-sm text-kumo-subtle">如需退订，请在订单支付前核对配置。已开通资源按商品退订规则处理，部分特殊商品不支持退订。</p></LayerCard>
         </div>
 
-        {externalBill ? null : bill}
       </div>
       {billTarget ? createPortal(bill, billTarget) : null}
       {billBar ? createPortal(bar, billBar) : null}
