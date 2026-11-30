@@ -22,7 +22,7 @@ export function publicContentURL(value:unknown):string|undefined {
 
 export function publishedPage(pages:PortalPage[]|undefined,path:string){return pages?.find(page=>page.enabled&&page.path===path);}
 export function publicNavigation(){return [
- {label:'产品与服务',href:'/products',children:[{label:'云服务器',href:'/cloud',children:[]},{label:'内容分发',href:'/cdn',children:[]},{label:'域名服务',href:'/domain',children:[]}]},
+ {label:'产品与服务',href:'/products',children:[{label:'云服务器',href:'/cloud',children:[]},{label:'在线订购',href:'/console/products',children:[]},{label:'内容分发',href:'/cdn',children:[]},{label:'域名服务',href:'/domain',children:[]}]},
  {label:'企业信息',href:'/company',children:[{label:'关于多多云',href:'/about',children:[]},{label:'联系我们',href:'/contact',children:[]},{label:'荣誉资质',href:'/honors',children:[]},{label:'许可证书',href:'/licenses',children:[]}]},
  {label:'服务支持',href:'/help',children:[{label:'帮助中心',href:'/help',children:[]},{label:'新闻公告',href:'/news',children:[]},{label:'服务保障',href:'/service-guarantees',children:[]}]},
  {label:'合作与生态',href:'/agency',children:[{label:'代理合作',href:'/agency',children:[]},{label:'推广合作',href:'/referral',children:[]},{label:'合作伙伴',href:'/sponsors',children:[]}]}

@@ -37,6 +37,7 @@ import {
   SessionBoundary,
 } from "../../shared/router/EntryGuards";
 import { useAuthStore } from "../../shared/stores/auth";
+import { PublicOrderChrome } from "../../shared/components/PublicOrderChrome";
 import { LazyRoute } from "../../shared/router/LazyRoute";
 import { routeModules } from "../../shared/router/routeModules";
 import {
@@ -253,7 +254,7 @@ function UserGuard() {
 // guard redirecting: a session gets the dashboard, a visitor gets the public chrome.
 function OrderEntryShell() {
   const user = useAuthStore((state) => state.user);
-  return user ? <UserDashboard /> : <PortalLayout />;
+  return user ? <UserDashboard /> : <PublicOrderChrome />;
 }
 
 function UserDashboard() {
