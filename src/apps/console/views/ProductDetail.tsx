@@ -8,6 +8,7 @@ import { BottomCheckoutBar } from "../../../shared/components/BottomCheckoutBar"
 import { ProductConfig } from "../../../shared/components/ProductConfig";
 import { ProductConfigSkeleton } from "../../../shared/components/skeletons";
 import { useOrderPage, useProduct } from "../../../shared/hooks/useConsoleData";
+import { catalogContentWidth } from "../../../shared/utils/productCatalog";
 
 export function ConsoleProductDetail({ publicView = false }: { publicView?: boolean }) {
   const { id = "" } = useParams();
@@ -37,7 +38,7 @@ export function ConsoleProductDetail({ publicView = false }: { publicView?: bool
         {product ? (
           // The sticky checkout bar floats over the page below xl, so the last
           // card (退订规则) needs room to scroll clear of it.
-          <div className="grid gap-4 pb-28">
+          <div className={`mx-auto flex w-full min-w-0 flex-col gap-4 pb-28 ${catalogContentWidth}`}>
 			{product.readOnly ? <Banner variant="secondary" title={product.infoSource === "upstream" ? "已获取实时商品信息" : "当前显示已保存的商品信息"} description="当前仅开放规格查询，购买暂未开放。" /> : null}
 			{product.warning ? <Banner variant="alert" title="商品信息提示" description={product.warning} /> : null}
             {product.configurable && orderPageQuery.error ? (

@@ -1,4 +1,5 @@
-import {ScopedTable as Table} from './ScopedTable';
+import { ConfigurableTable } from "./ConfigurableTable";
+import { catalogCell, catalogTableColumns } from "./catalogSpecTable";
 import { useCertificationGate } from "./CertificationGate";
 import { Banner, Button, Checkbox, InputGroup, LayerCard, Loader, Popover, Radio, Select } from "@cloudflare/kumo";
 import { CaretDownIcon, CaretUpIcon, LinuxLogoIcon, MinusIcon, PlusIcon, ShoppingCartIcon, SquaresFourIcon } from "@phosphor-icons/react";
@@ -11,6 +12,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import type {
   ConfigOption,
+  CatalogProduct,
   OrderDraft,
   OrderPage,
   ProductDetail,
@@ -227,7 +229,17 @@ export function ProductOptionControl({
   );
 }
 
-function SpecTable({ specs, selectedId, onSelect, catalogSelection, referencePrice }: { specs: ProductSpec[]; selectedId: string; onSelect: (spec: ProductSpec) => void; catalogSelection: boolean; referencePrice?: number }) {
+function SpecTable({ specs, selectedId, onSelect, catalogSelection, referencePrice, product }: { specs: ProductSpec[]; selectedId: string; onSelect: (spec: ProductSpec) => void; catalogSelection: boolean; referencePrice?: number; product: ProductDetail }) {
+  // The same draggable-column table the ordering page renders: one catalogue-shaped row
+  // per specification, so both pages share the columns, the ordering and the widths.
+  const rows = useMemo<CatalogProduct[]>(() => specs.map((spec) => ({
+    ...product,
+    id: spec.id,
+    name: spec.name,
+    price: referencePrice ?? spec.price,
+    stock: spec.stock ?? null,
+    catalogSpec: spec,
+  })), [product, referencePrice, specs]);
   // Below `xl` the ten-column table is replaced by the shared mobile spec cards.
   const desktop = useCatalogDesktopLayout();
   return (
@@ -237,30 +249,18 @@ function SpecTable({ specs, selectedId, onSelect, catalogSelection, referencePri
         <p className="text-sm text-kumo-subtle">规格与价格以当前商品展示为准。</p>
       </div>
       {specs.length ? (desktop ? (
-        <Radio.Group aria-label="计算规格" value={selectedId} onValueChange={(value) => { const spec = specs.find((item) => item.id === value); if (spec) onSelect(spec); }} className="overflow-x-auto">
-          <Table tableId="shared/components/ProductConfig.tsx:1">
-            <Table.Header variant="compact">
-              <Table.Row>
-                <Table.Head>实例规格</Table.Head><Table.Head>vCPU</Table.Head><Table.Head>内存</Table.Head>
-                <Table.Head>处理器型号</Table.Head><Table.Head>主频/睿频</Table.Head><Table.Head>基础防御</Table.Head>
-                <Table.Head>上行带宽</Table.Head><Table.Head>下行速率</Table.Head><Table.Head>库存数量</Table.Head><Table.Head>参考价格</Table.Head>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {specs.map((spec) => (
-                <Table.Row key={spec.id} variant={spec.id === selectedId ? "selected" : "default"}>
-                  <Table.Cell>
-                    <Radio.Item value={spec.id} label={spec.name} />
-                  </Table.Cell>
-                  <Table.Cell>{spec.vcpu} vCPU</Table.Cell><Table.Cell>{spec.memory}</Table.Cell>
-                  <Table.Cell>{spec.processorModel || "—"}</Table.Cell><Table.Cell>{spec.processorFrequency || "—"}</Table.Cell>
-                  <Table.Cell>{spec.defense || "—"}</Table.Cell><Table.Cell>{spec.upstreamBandwidth || "—"}</Table.Cell>
-                  <Table.Cell>{spec.downstreamRate || "—"}</Table.Cell><Table.Cell>{spec.stock === null ? "库存充足" : `${spec.stock} 台`}</Table.Cell>
-                  <Table.Cell><strong className="text-kumo-strong font-medium">¥{(referencePrice ?? spec.price).toFixed(2)}/月</strong></Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
+        <Radio.Group aria-label="计算规格" value={selectedId} onValueChange={(value) => { const spec = specs.find((item) => item.id === value); if (spec) onSelect(spec); }} className="min-w-0">
+          <ConfigurableTable<CatalogProduct>
+            columns={catalogTableColumns}
+            rows={rows}
+            storageKey={`ddyidc-console-product-specs:${product.id}`}
+            label="计算规格"
+            stickyEdges
+            renderCell={catalogCell}
+            rowKey={(item) => item.id}
+            rowProps={(item) => ({ variant: item.id === selectedId ? "selected" : "default" })}
+            emptyContent="该商品暂无可选规格"
+          />
         </Radio.Group>
       ) : (
         <div className="px-5 pb-5">
@@ -750,7 +750,7 @@ export function ProductConfig({
             {derivedIPGroup ? <p className="text-sm text-kumo-subtle">IP 分组：<strong className="font-medium text-kumo-strong">{selectedIPGroup ? choiceLabel(selectedIPGroup) : "随区域自动匹配"}</strong>（随区域自动选择，不可单独切换）</p> : null}
           </LayerCard>
         ) : null}
-        {!catalogSelection && (product.specs.length || !isUpstreamProduct(product)) ? <SpecTable specs={product.specs} selectedId={selectedSpecId} onSelect={selectSpec} catalogSelection={catalogSelection} referencePrice={isUpstreamProduct(product) ? product.price : undefined} /> : null}
+        {!catalogSelection && (product.specs.length || !isUpstreamProduct(product)) ? <SpecTable product={product} specs={product.specs} selectedId={selectedSpecId} onSelect={selectSpec} catalogSelection={catalogSelection} referencePrice={isUpstreamProduct(product) ? product.price : undefined} /> : null}
         {!catalogSelection && selectedSpec ? (
           <LayerCard className=" px-5 py-4 text-sm"><span className="text-kumo-subtle">当前所选：</span><strong className="text-kumo-strong font-medium">{selectedRegion} · {selectedSpec.name}｜{selectedSpec.vcpu} vCPU｜{selectedSpec.memory} 内存</strong></LayerCard>
         ) : null}

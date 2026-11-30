@@ -2,7 +2,7 @@ import { Pagination } from "../../../shared/components/Pagination";
 import { Badge } from "../../../shared/components/Badge";
 import { Banner, Button, InputGroup, LayerCard, Radio, Select } from "@cloudflare/kumo";
 
-import { ArrowRightIcon, MinusIcon, PackageIcon, PlusIcon, ShoppingCartIcon, WindowsLogoIcon, LinuxLogoIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, MinusIcon, PackageIcon, PlusIcon, ShoppingCartIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { type CatalogProduct, type ProductGroupSummary, type ProductSummary } from "../../../shared/api/console";
@@ -11,6 +11,7 @@ import { PageHeader } from "../../../shared/components/PageHeader";
 import { PageState } from "../../../shared/components/PageState";
 import { CardSkeleton, ProductConfigSkeleton } from "../../../shared/components/skeletons";
 import { BottomCheckoutBar } from "../../../shared/components/BottomCheckoutBar";
+import { catalogCell, catalogTableColumns } from "../../../shared/components/catalogSpecTable";
 import { OrderStepsBreadcrumbs } from "../../../shared/components/OrderStepsBreadcrumbs";
 import { MobileCatalogSpecs } from "../../../shared/components/MobileSpecList";
 import { useCatalogDesktopLayout } from "../../../shared/hooks/useMediaQuery";
@@ -22,8 +23,8 @@ import { Tabs } from "../../../shared/components/Tabs";
 import { useOrderPage, useProduct, useProducts } from "../../../shared/hooks/useConsoleData";
 import { cycleLabels } from "../../../shared/utils/format";
 
-import { belongsToGroup, catalogContentWidth, catalogStock, isCatalogAvailable as isAvailable, isUpstreamProduct, secondaryGroups } from "../../../shared/utils/productCatalog";
-import { ConfigurableTable, type TableColumn } from "../../../shared/components/ConfigurableTable";
+import { belongsToGroup, catalogContentWidth, isCatalogAvailable as isAvailable, isUpstreamProduct, secondaryGroups } from "../../../shared/utils/productCatalog";
+import { ConfigurableTable } from "../../../shared/components/ConfigurableTable";
 
 function productSummary(product: ProductSummary) {
   return (product.summary || product.description || "暂无商品简介")
@@ -138,59 +139,7 @@ function PublicProductCatalog() {
   );
 }
 
-export const catalogTableColumns: readonly TableColumn[] = [
-  { key: "name", label: "实例规格", width: 240, min: 180, required: true },
-  { key: "vcpu", label: "vCPU", width: 90, min: 70, type: "N" },
-  { key: "memory", label: "内存", width: 100, min: 80 },
-  { key: "processor", label: "处理器型号", width: 190, min: 140 },
-  { key: "frequency", label: "处理器主频 / 睿频", width: 180, min: 140 },
-  { key: "defense", label: "基础防御", width: 120, min: 90 },
-  { key: "upstream", label: "上行带宽", width: 120, min: 90 },
-  { key: "downstream", label: "下行速率", width: 120, min: 90 },
-  { key: "stock", label: "库存数量", width: 110, min: 90, type: "N" },
-  { key: "system", label: "系统", width: 130, min: 110 },
-  { key: "price", label: "参考价格", width: 120, min: 100, type: "N" },
-];
-
-export function catalogCell(product: CatalogProduct, key: string): ReactNode {
-  const spec = product.catalogSpec;
-  switch (key) {
-    case "name":
-      return <Radio.Item value={product.id} label={spec?.name || product.name} disabled={!isAvailable(product)} />;
-    case "vcpu":
-      return spec?.vcpu || "—";
-    case "memory":
-      return spec?.memory || "—";
-    case "processor":
-      return spec?.processorModel || "—";
-    case "frequency":
-      return spec?.processorFrequency || "—";
-    case "defense":
-      return spec?.defense || "—";
-    case "upstream":
-      return spec?.upstreamBandwidth || "—";
-    case "downstream":
-      return spec?.downstreamRate || "—";
-    case "stock": {
-      const stock = catalogStock(product);
-      return stock === null || stock === undefined || stock === "" ? "—" : stock;
-    }
-    case "system": {
-      const family = (spec?.osFamily || "all").toLowerCase();
-      const supportsWindows = family !== "linux";
-      const supportsLinux = family !== "windows";
-      const label = supportsWindows && supportsLinux ? "系统类型：Windows、Linux" : supportsWindows ? "系统类型：Windows" : "系统类型：Linux";
-      return <div className="flex items-center gap-2 text-kumo-subtle" aria-label={label}>{supportsWindows ? <span title="Windows"><WindowsLogoIcon size={18} aria-label="Windows" /></span> : null}{supportsLinux ? <span title="Linux"><LinuxLogoIcon size={18} aria-label="Linux" /></span> : null}</div>;
-    }
-    case "price": {
-      const unit = (cycleLabels[product.cycle] ?? "").replace(/付$/, "") || "周期";
-      return `¥${(isUpstreamProduct(product) ? product.price : spec?.price ?? product.price).toFixed(2)}/${unit}`;
-    }
-    default:
-      return null;
-  }
-}
-function IntegratedProductCatalog() {
+export function IntegratedProductCatalog() {
   const productsQuery = useProducts();
   const products = productsQuery.data?.items ?? [];
   const groups = productsQuery.data?.groups ?? [];
