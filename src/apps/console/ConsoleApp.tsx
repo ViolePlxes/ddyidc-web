@@ -52,6 +52,13 @@ import {
 import { PointsGate, usePointsAvailability } from "../../shared/router/PointsGate";
 import { CdnsellGate, useCdnsellAvailability } from "../../shared/router/CdnsellGate";
 
+// ORDERING_REDIRECT_GUARD: ordering lives on the site. Old console paths are sent
+// there before this entry mounts, so no dashboard frame is painted first.
+if (typeof window !== "undefined" && /^\/console\/products(?:\/|$)/.test(window.location.pathname)) {
+  const target = window.location.pathname.replace("/console/products", "/order");
+  window.location.replace(target + window.location.search);
+}
+
 const BindMobile = lazy(() =>
   import("../portal/views/SocialMobileBinding")
     .then((module) => ({ default: module.MobileBindingPage })),

@@ -23,6 +23,7 @@ export function pageTitle(pathname:string):string {
  else if(/^\/console(?:\/|$)/.test(path)||path.startsWith('/wallet/')||path.startsWith('/user/')||path==='/cart'||path==='/order/confirm'){
   label=consoleBreadcrumbs(path,[]).at(-1)?.label;if(path==='/console')label='用户控制台';
  }else if(/^\/sales(?:\/|$)/.test(path))label=path==='/sales/login'?'销售登录':path==='/sales/customers'?'授权客户管理':/^\/sales\/customers\//.test(path)?'授权客户详情':'销售工作台';
+ else if(path==='/order'||/^\/order\//.test(path))label='选购产品';
  else if(/^\/products\//.test(path))label='云产品详情';
  else if(/^\/marketplace\//.test(path))label='云资源详情';
  else if(/^\/groupbuy\//.test(path))label='拼团活动详情';
