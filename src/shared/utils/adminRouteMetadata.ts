@@ -21,6 +21,10 @@ export const adminRouteMetadata: [string, string][] = [
     "经营概览"
   ],
   [
+    "/ai",
+    "AI 服务管理"
+  ],
+  [
     "/products",
     "商品管理"
   ],
