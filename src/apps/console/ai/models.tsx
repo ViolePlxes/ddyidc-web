@@ -1,4 +1,4 @@
-import { Input, LayerCard, Text } from "@cloudflare/kumo";
+import { Banner, Input, LayerCard, Text } from "@cloudflare/kumo";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { aiApi } from "../../../shared/api/ai";
@@ -19,8 +19,10 @@ const kinds = [
 
 export function ModelsSection() {
   const query = useQuery({ queryKey: ["ai", "catalog"], queryFn: aiApi.catalog });
+  const account = useQuery({ queryKey: ["ai", "account"], queryFn: aiApi.account, retry: false });
   const [keyword, setKeyword] = useState("");
   const [kind, setKind] = useState("all");
+  const notOpened = account.isError;
   const rows = useMemo(() => {
     const text = keyword.trim().toLowerCase();
     return (query.data ?? []).filter(model => {
@@ -39,6 +41,7 @@ export function ModelsSection() {
       </LayerCard.Secondary>
       <LayerCard.Primary className="grid gap-4">
         <Text variant="secondary">调用时 model 使用「调用名称」；地址为本站 <code>/v1/chat/completions</code>，鉴权用「令牌管理」里创建的密钥。</Text>
+        {notOpened ? <Banner variant="alert" title="尚未开通边缘 AI" description="模型可以浏览；创建令牌和调用前请联系管理员开通套餐。" /> : null}
         <Tabs variant="segmented" tabs={kinds} value={kind} onValueChange={setKind} />
         <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && rows.length === 0} emptyTitle="暂无可调用模型" emptyDescription="请联系管理员开通套餐或配置模型映射。">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -49,7 +52,7 @@ export function ModelsSection() {
                 subtitle={model.publicName || model.modelId}
                 copyLabel="复制调用名称"
                 description={descriptionOf(model)}
-                tags={tagsOf(model, model.publicName)}
+                tags={[...tagsOf(model, model.publicName), ...(model.inPlan ? [] : ["套餐外"])]}
                 footer={[
                   { label: "调用名称", value: model.publicName || model.modelId },
                   { label: "类型", value: applicationOf(model.application) },
