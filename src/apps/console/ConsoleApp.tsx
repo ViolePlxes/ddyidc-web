@@ -17,7 +17,6 @@ import {
   ArrowsClockwiseIcon,
   CloudArrowDownIcon,
   CloudCheckIcon,
-  RobotIcon,
 } from "@phosphor-icons/react";
 import { lazy, useEffect } from "react";
 const Transactions = lazy(() => import("./views/Transactions").then(module => ({ default: module.Transactions })));
@@ -52,7 +51,7 @@ import {
 } from "../../shared/router/MarketplaceGate";
 import { PointsGate, usePointsAvailability } from "../../shared/router/PointsGate";
 import { CdnsellGate, useCdnsellAvailability } from "../../shared/router/CdnsellGate";
-import { AiGate, useAiAvailability } from "../../shared/router/AiGate";
+import { AiGate } from "../../shared/router/AiGate";
 
 // ORDERING_REDIRECT_GUARD: ordering lives on the site. Old console paths are sent
 // there before this entry mounts, so no dashboard frame is painted first.
@@ -273,8 +272,7 @@ function UserDashboard() {
     }
   }, [user?.id, points.data && points.data.enabled]);
   const cdnsell = useCdnsellAvailability("public");
-  const ai = useAiAvailability("public");
-  const groupBuyCounts = useQuery({
+    const groupBuyCounts = useQuery({
     queryKey: ["groupbuy", "tab-counts"],
     queryFn: groupBuyApi.tabCounts,
     enabled: Boolean(groupBuy.data),
@@ -311,8 +309,7 @@ function UserDashboard() {
   );
   if(!points.isLoading){groups=[...groups,{label:"积分中心",items:[{label:"积分账户",href:"/console/points",icon:CoinsIcon},...((points.data && points.data.enabled ? points.data.showSignin : true)?[{label:"签到中心",href:"/console/points/signin",icon:CoinsIcon}]:[]),...((points.data && points.data.enabled ? points.data.showTasks : true)?[{label:"任务中心",href:"/console/points/tasks",icon:GiftIcon}]:[]),...((points.data && points.data.enabled ? points.data.showMall : true)?[{label:"积分商城",href:"/console/points/mall",icon:StorefrontIcon},{label:"我的兑换",href:"/console/points/orders",icon:ReceiptIcon}]:[])]}]}
   if(!cdnsell.isLoading) groups=[...groups,{label:"CDN 加速",items:[{label:"服务总览",href:"/console/cdnsell",icon:HouseIcon},{label:"统计分析",href:"/console/cdnsell/statistics",icon:CloudCheckIcon},{label:"购买流量包",href:"/console/cdnsell/packages",icon:PackageIcon},{label:"用量与批次",href:"/console/cdnsell/usage",icon:ReceiptIcon},{label:"我的域名",href:"/console/cdnsell/domains",icon:StorefrontIcon},{label:"证书管理",href:"/console/cdnsell/certs",icon:ShieldCheckIcon},{label:"刷新预热",href:"/console/cdnsell/refresh",icon:ArrowsClockwiseIcon},{label:"日志下载",href:"/console/cdnsell/logs",icon:CloudArrowDownIcon},{label:"IP 诊断",href:"/console/cdnsell/ipcheck",icon:CloudCheckIcon}]}];
-  if(!ai.isLoading) groups=[...groups,{label:"AI 服务",items:[{label:"AI 服务",href:"/console/ai",icon:RobotIcon}]}];
-  return (
+    return (
     <DashboardLayout
       user={user}
       groups={groups}
@@ -583,6 +580,11 @@ export function ConsoleApp() {
             <Route path="/console/cdnsell/statistics/:kind" element={<CdnsellGate scope="public"><LazyRoute><CdnStatistics /></LazyRoute></CdnsellGate>} />
             <Route path="/console/cdnsell/ipcheck" element={<CdnsellGate scope="public"><LazyRoute><CdnIPCheck /></LazyRoute></CdnsellGate>} />
             <Route path="/console/ai" element={<AiGate scope="public"><LazyRoute><AiConsole /></LazyRoute></AiGate>} />
+        <Route path="/console/ai/models" element={<AiGate scope="public"><LazyRoute><AiConsole /></LazyRoute></AiGate>} />
+        <Route path="/console/ai/tokens" element={<AiGate scope="public"><LazyRoute><AiConsole /></LazyRoute></AiGate>} />
+        <Route path="/console/ai/config" element={<AiGate scope="public"><LazyRoute><AiConsole /></LazyRoute></AiGate>} />
+        <Route path="/console/ai/dashboard" element={<AiGate scope="public"><LazyRoute><AiConsole /></LazyRoute></AiGate>} />
+        <Route path="/console/ai/logs" element={<AiGate scope="public"><LazyRoute><AiConsole /></LazyRoute></AiGate>} />
             <Route element={<RequireMobile />}>
               <Route path="/wallet/recharge" element={<LazyRoute><WalletRecharge /></LazyRoute>} />
               <Route path="/wallet/recharge-records" element={<LazyRoute><WalletRechargeRecords /></LazyRoute>} />

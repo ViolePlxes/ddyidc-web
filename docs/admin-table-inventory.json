@@ -423,5 +423,35 @@
     "file": "src/apps/admin/ai/index.tsx",
     "tableId": "apps/admin/ai/index.tsx:3",
     "scope": "admin"
+  },
+  {
+    "file": "src/apps/admin/ai/config.tsx",
+    "tableId": "apps/admin/ai/config.tsx:1",
+    "scope": "admin"
+  },
+  {
+    "file": "src/apps/admin/ai/config.tsx",
+    "tableId": "apps/admin/ai/config.tsx:2",
+    "scope": "admin"
+  },
+  {
+    "file": "src/apps/admin/ai/logs.tsx",
+    "tableId": "apps/admin/ai/logs.tsx:1",
+    "scope": "admin"
+  },
+  {
+    "file": "src/apps/admin/ai/models.tsx",
+    "tableId": "apps/admin/ai/models.tsx:1",
+    "scope": "admin"
+  },
+  {
+    "file": "src/apps/admin/ai/tokens.tsx",
+    "tableId": "apps/admin/ai/tokens.tsx:1",
+    "scope": "admin"
+  },
+  {
+    "file": "src/apps/admin/ai/tokens.tsx",
+    "tableId": "apps/admin/ai/tokens.tsx:2",
+    "scope": "admin"
   }
 ]

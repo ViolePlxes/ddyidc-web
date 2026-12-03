@@ -24,7 +24,6 @@ import {
   StorefrontIcon,
   CoinsIcon,
   GiftIcon,
-  RobotIcon,
 } from "@phosphor-icons/react";
 import { lazy } from "react";
 const PortalContent = lazy(() => import('./views/PortalContent').then(module => ({ default: module.PortalContent })));
@@ -55,7 +54,7 @@ import {
 } from "../../shared/router/MarketplaceGate";
 import { PointsGate, usePointsAvailability } from "../../shared/router/PointsGate";
 import { CdnsellGate, useCdnsellAvailability } from "../../shared/router/CdnsellGate";
-import { AiGate, useAiAvailability } from "../../shared/router/AiGate";
+import { AiGate } from "../../shared/router/AiGate";
 
 const AdminCustomers = lazy(() =>
   routeModules
@@ -368,8 +367,7 @@ function AdminDashboard() {
   const marketplace = useMarketplaceAvailability("admin");
   const points = usePointsAvailability("admin");
   const cdnsell = useCdnsellAvailability("admin");
-  const ai = useAiAvailability("admin");
-  if (!user) return null;
+    if (!user) return null;
   let groups = !groupBuy.isLoading
     ? adminGroups.map((group) =>
         group.label === "营销中心"
@@ -443,8 +441,7 @@ function AdminDashboard() {
     ];
   if(!points.isLoading) groups=[...groups,{label:"积分中心",items:[{label:"积分统计",href:adminPath('/admin/points'),icon:CoinsIcon},{label:"福利活动",href:adminPath('/admin/points/activities'),icon:GiftIcon},{label:"积分发放任务",href:adminPath('/admin/points/event-tasks'),icon:ReceiptIcon},{label:"积分账户",href:adminPath('/admin/points/accounts'),icon:UsersIcon},{label:"商品管理",href:adminPath('/admin/points/goods'),icon:StorefrontIcon},{label:"兑换订单",href:adminPath('/admin/points/orders'),icon:ReceiptIcon},{label:"插件配置",href:adminPath('/admin/points/plugin'),icon:GearIcon}]}];
   if(!cdnsell.isLoading) groups=[...groups,{label:"CDN 加速",items:[{label:"业务概览",href:adminPath('/admin/cdnsell'),icon:HouseIcon},{label:"金山云上游",href:adminPath('/admin/cdnsell/upstream'),icon:CloudArrowDownIcon},{label:"API 与资源包",href:adminPath('/admin/cdnsell/capabilities'),icon:CloudCheckIcon},{label:"域名管理",href:adminPath('/admin/cdnsell/domains'),icon:StorefrontIcon},{label:"统计分析",href:adminPath('/admin/cdnsell/statistics'),icon:CloudCheckIcon},{label:"域名配置中心",href:adminPath('/admin/cdnsell/config-center'),icon:GearIcon},{label:"流量包产品",href:adminPath('/admin/cdnsell/products'),icon:PackageIcon},{label:"CDN 客户",href:adminPath('/admin/cdnsell/customers'),icon:UsersIcon}]}];
-  if(!ai.isLoading) groups=[...groups,{label:"AI 服务",items:[{label:"AI 服务管理",href:adminPath('/admin/ai'),icon:RobotIcon}]}];
-  return (
+    return (
     <DashboardLayout
       user={user}
       groups={groups}
@@ -765,6 +762,11 @@ export function AdminApp() {
             <Route path={adminPath('/admin/cdnsell/statistics/:kind')} element={<CdnsellGate scope="admin"><LazyRoute><AdminCdnStatistics /></LazyRoute></CdnsellGate>} />
             <Route path={adminPath('/admin/cdnsell')} element={<CdnsellGate scope="admin"><LazyRoute><CdnAdminOverview /></LazyRoute></CdnsellGate>} />
             <Route path={adminPath('/admin/ai')} element={<AiGate scope="admin"><LazyRoute><AiAdmin /></LazyRoute></AiGate>} />
+        <Route path={adminPath('/admin/ai/models')} element={<AiGate scope="admin"><LazyRoute><AiAdmin /></LazyRoute></AiGate>} />
+        <Route path={adminPath('/admin/ai/tokens')} element={<AiGate scope="admin"><LazyRoute><AiAdmin /></LazyRoute></AiGate>} />
+        <Route path={adminPath('/admin/ai/config')} element={<AiGate scope="admin"><LazyRoute><AiAdmin /></LazyRoute></AiGate>} />
+        <Route path={adminPath('/admin/ai/dashboard')} element={<AiGate scope="admin"><LazyRoute><AiAdmin /></LazyRoute></AiGate>} />
+        <Route path={adminPath('/admin/ai/logs')} element={<AiGate scope="admin"><LazyRoute><AiAdmin /></LazyRoute></AiGate>} />
             <Route path={adminPath('/admin/cdnsell/upstream')} element={<CdnsellGate scope="admin"><LazyRoute><CdnUpstream /></LazyRoute></CdnsellGate>} />
             <Route path={adminPath('/admin/cdnsell/capabilities')} element={<CdnsellGate scope="admin"><LazyRoute><CdnCapabilities /></LazyRoute></CdnsellGate>} />
             <Route path={adminPath('/admin/cdnsell/products')} element={<CdnsellGate scope="admin"><LazyRoute><CdnProductsAdmin /></LazyRoute></CdnsellGate>} />

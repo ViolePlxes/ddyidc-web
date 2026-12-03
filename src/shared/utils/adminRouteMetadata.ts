@@ -22,7 +22,27 @@ export const adminRouteMetadata: [string, string][] = [
   ],
   [
     "/ai",
-    "AI 服务管理"
+    "边缘 AI"
+  ],
+  [
+    "/ai/models",
+    "模型广场"
+  ],
+  [
+    "/ai/tokens",
+    "令牌管理"
+  ],
+  [
+    "/ai/config",
+    "模型配置"
+  ],
+  [
+    "/ai/dashboard",
+    "数据看板"
+  ],
+  [
+    "/ai/logs",
+    "请求日志"
   ],
   [
     "/products",

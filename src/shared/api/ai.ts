@@ -135,6 +135,37 @@ export interface AiReconcileResult {
   localOnly: AiReconcileItem[];
   status: string;
 }
+export interface AiCatalogModel {
+  modelId: string;
+  name: string;
+  application: string;
+  trial: boolean;
+  publicName: string;
+  mapped: boolean;
+  inPlan: boolean;
+}
+export interface AiAdminOverview {
+  accounts: number;
+  activeAccounts: number;
+  keys: number;
+  todayRequests: number;
+  todayTokens: number;
+  monthRequests: number;
+  monthTokens: number;
+  monthBilled: string;
+  monthCost: string;
+  pendingBills: number;
+  period: string;
+}
+export interface AiModelConfig {
+  inferBaseUrl: string;
+  inferPath: string;
+  inferAuthHeader: string;
+  inferAuthPrefix: string;
+  models: Record<string, string>;
+  plans: AiPlan[];
+  hasCredentials: boolean;
+}
 
 const data = <T>(response: { data: ApiEnvelope<T> }) => response.data.data;
 
@@ -165,6 +196,7 @@ export const aiApi = {
       .then(data),
   bills: () => userRequest.get<ApiEnvelope<AiBill[]>>("/ai/bills").then(data),
   models: () => userRequest.get<ApiEnvelope<string[]>>("/ai/models").then(data),
+  catalog: () => userRequest.get<ApiEnvelope<AiCatalogModel[]>>("/ai/catalog").then(data),
   plans: () => userRequest.get<ApiEnvelope<AiPlan[]>>("/ai/plans").then(data),
 };
 
@@ -184,6 +216,26 @@ export const aiAdminApi = {
   resetAccount: (uid: string) => adminRequest.post<ApiEnvelope<AiAdminAccount>>(`/ai/accounts/${uid}/reset`).then(data),
   closeAccount: (uid: string) => adminRequest.delete<ApiEnvelope<{ closed: boolean }>>(`/ai/accounts/${uid}`).then(data),
   keys: (uid: string) => adminRequest.get<ApiEnvelope<AiKey[]>>("/ai/keys", { params: { uid } }).then(data),
+  createKey: (input: { uid: string; name: string; ipAllowlist?: string[] }) =>
+    adminRequest.post<ApiEnvelope<AiKeyCreateResult>>("/ai/keys", input).then(data),
+  updateKey: (uid: string, id: string, input: { name?: string; status?: number; ipAllowlist?: string[] }) =>
+    adminRequest.put<ApiEnvelope<AiKey>>(`/ai/keys/${id}`, input, { params: { uid } }).then(data),
+  deleteKey: (uid: string, id: string) =>
+    adminRequest.delete<ApiEnvelope<{ deleted: boolean }>>(`/ai/keys/${id}`, { params: { uid } }).then(data),
+  overview: () => adminRequest.get<ApiEnvelope<AiAdminOverview>>("/ai/overview").then(data),
+  models: () => adminRequest.get<ApiEnvelope<AiCatalogModel[]>>("/ai/models").then(data),
+  modelConfig: () => adminRequest.get<ApiEnvelope<AiModelConfig>>("/ai/model-config").then(data),
+  logs: (query: { uid?: string; model?: string; status?: number; page?: number; pageSize?: number }) =>
+    adminRequest
+      .get<ApiEnvelope<{ list: AiUsageLog[]; total: number; page: number; pageSize: number }>>("/ai/logs", { params: query })
+      .then(data),
+  usage: (query: { uid?: string; from?: string; to?: string }) =>
+    adminRequest
+      .get<ApiEnvelope<{ from: string; to: string; trend: Array<{ day: string; requests: number; tokens: number; billed: string }>; totalTokens: number; totalRequests: number; totalBilled: string }>>(
+        "/ai/usage",
+        { params: query },
+      )
+      .then(data),
   plans: () => adminRequest.get<ApiEnvelope<AiPlan[]>>("/ai/plans").then(data),
   savePlan: (input: Partial<AiPlan> & { name: string }) =>
     adminRequest
