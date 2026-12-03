@@ -30,6 +30,7 @@ export const routeModules = {
   consoleMarketplace: () => import("../../apps/console/marketplace"),
   consolePoints: () => import("../../apps/console/points"),
   consoleCdnsell: () => import("../../apps/console/cdnsell"),
+  consoleAi: () => import("../../apps/console/ai"),
   adminDomains: () => import("../../apps/admin/domains"),
   adminHome: () => import("../../apps/admin/views/Home"),
   adminProducts: () => import("../../apps/admin/views/Products"),
@@ -55,6 +56,7 @@ export const routeModules = {
   adminMarketplace: () => import("../../apps/admin/marketplace"),
   adminPoints: () => import("../../apps/admin/points"),
   adminCdnsell: () => import("../../apps/admin/cdnsell"),
+  adminAi: () => import("../../apps/admin/ai"),
   salesHome: () => import("../../apps/sales/views/Home"),
 };
 
@@ -156,6 +158,7 @@ const routeLoaders: Array<
   [(path) => path === "/console/marketplace", routeModules.consoleMarketplace],
   [(path) => path.startsWith("/console/points"), routeModules.consolePoints],
   [(path) => path.startsWith("/console/cdnsell"), routeModules.consoleCdnsell],
+  [(path) => path === "/console/ai", routeModules.consoleAi],
   [(path) => path === "/console/domains" || path.startsWith("/console/domains/"), routeModules.consoleDomains],
   [(path) => path === adminPath('/admin/domains'), routeModules.adminDomains],
   [(path) => path === adminPath('/admin'), routeModules.adminHome],
@@ -194,6 +197,7 @@ const routeLoaders: Array<
   ],
   [(path) => path.startsWith(adminPath('/admin/points')), routeModules.adminPoints],
   [(path) => path.startsWith(adminPath('/admin/cdnsell')), routeModules.adminCdnsell],
+  [(path) => path === adminPath('/admin/ai'), routeModules.adminAi],
   [(path) => path.startsWith(adminPath('/admin/marketing/')), routeModules.adminMarketing],
   [
     (path) => path === adminPath('/admin/tickets') || /^\/dd-admin-[a-z0-9]{24,64}\/tickets\/\d+$/.test(path),
