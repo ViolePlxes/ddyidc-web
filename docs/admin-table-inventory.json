@@ -440,11 +440,6 @@
     "scope": "admin"
   },
   {
-    "file": "src/apps/admin/ai/models.tsx",
-    "tableId": "apps/admin/ai/models.tsx:1",
-    "scope": "admin"
-  },
-  {
     "file": "src/apps/admin/ai/tokens.tsx",
     "tableId": "apps/admin/ai/tokens.tsx:1",
     "scope": "admin"

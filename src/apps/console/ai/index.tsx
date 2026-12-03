@@ -12,6 +12,7 @@ import { MetricGrid } from "../../../shared/components/MetricGrid";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { PageState } from "../../../shared/components/PageState";
 import { Tabs } from "../../../shared/components/Tabs";
+import { ModelsSection } from "./models";
 
 const sections = [
   { value: "models", label: "模型广场", href: "/console/ai/models" },
@@ -46,52 +47,6 @@ function formatTokens(value: number): string {
   if (value >= 100_000_000) return `${(value / 100_000_000).toFixed(2)} 亿`;
   if (value >= 10_000) return `${(value / 10_000).toFixed(2)} 万`;
   return String(value);
-}
-
-function ModelsSection() {
-  const query = useQuery({ queryKey: ["ai", "catalog"], queryFn: aiApi.catalog });
-  const [keyword, setKeyword] = useState("");
-  const rows = (query.data ?? []).filter(model =>
-    !keyword.trim() || model.publicName.includes(keyword.trim()) || model.modelId.includes(keyword.trim()));
-  return (
-    <LayerCard>
-      <LayerCard.Secondary>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span>可用模型</span>
-          <Input label="搜索模型" value={keyword} onChange={event => setKeyword(event.target.value)} />
-        </div>
-      </LayerCard.Secondary>
-      <LayerCard.Primary className="grid gap-4">
-        <Text variant="secondary">这里只展示当前套餐范围内、可用的模型；调用时 model 使用「调用名称」。</Text>
-        <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && rows.length === 0} emptyTitle="暂无可调用模型" emptyDescription="请联系管理员开通套餐或配置模型。">
-          <div className="overflow-x-auto">
-            <Table>
-              <Table.Header variant="compact">
-                <Table.Row>
-                  <Table.Head>调用名称</Table.Head>
-                  <Table.Head>模型</Table.Head>
-                  <Table.Head>类型</Table.Head>
-                  <Table.Head>上游标识</Table.Head>
-                  <Table.Head>状态</Table.Head>
-                </Table.Row>
-              </Table.Header>
-              <Table.Body>
-                {rows.map(model => (
-                  <Table.Row key={model.modelId}>
-                    <Table.Cell><code>{model.publicName || model.modelId}</code></Table.Cell>
-                    <Table.Cell>{model.name || model.modelId}</Table.Cell>
-                    <Table.Cell>{model.application || "text"}</Table.Cell>
-                    <Table.Cell><span className="text-kumo-subtle">{model.modelId}</span></Table.Cell>
-                    <Table.Cell>{model.trial ? <Badge variant="warning">试用</Badge> : <Badge variant="success">正式</Badge>}</Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table>
-          </div>
-        </PageState>
-      </LayerCard.Primary>
-    </LayerCard>
-  );
 }
 
 function TokensSection() {
