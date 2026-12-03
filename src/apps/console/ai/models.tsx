@@ -35,7 +35,7 @@ export function ModelsSection() {
     <LayerCard>
       <LayerCard.Secondary>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span>模型广场 · 当前套餐可用 {query.data?.length ?? 0} 个模型</span>
+          <span>模型广场 · 共 {query.data?.length ?? 0} 个模型，可调用 {(query.data ?? []).filter(model => model.mapped).length} 个</span>
           <Input label="搜索模型" value={keyword} onChange={event => setKeyword(event.target.value)} />
         </div>
       </LayerCard.Secondary>
@@ -49,12 +49,16 @@ export function ModelsSection() {
               <AiModelCard
                 key={model.modelId}
                 title={model.name || model.modelId}
-                subtitle={model.publicName || model.modelId}
-                copyLabel="复制调用名称"
+                subtitle={model.mapped ? (model.publicName || model.modelId) : model.modelId}
+                copyLabel={model.mapped ? "复制调用名称" : "复制模型标识"}
                 description={descriptionOf(model)}
-                tags={[...tagsOf(model, model.publicName), ...(model.inPlan ? [] : ["套餐外"])]}
+                tags={[
+                  ...tagsOf(model, model.mapped ? model.publicName : ""),
+                  ...(model.mapped ? [] : ["未开放调用"]),
+                  ...(model.mapped && !model.inPlan ? ["套餐外"] : []),
+                ]}
                 footer={[
-                  { label: "调用名称", value: model.publicName || model.modelId },
+                  { label: "调用名称", value: model.mapped ? (model.publicName || model.modelId) : "未开放" },
                   { label: "类型", value: applicationOf(model.application) },
                   { label: "状态", value: model.trial ? "试用" : "正式" },
                 ]}
