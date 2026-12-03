@@ -408,5 +408,20 @@
     "file": "src/shared/components/skeletons/index.tsx",
     "tableId": "shared/components/skeletons/index.tsx:1",
     "scope": "shared-admin-only"
+  },
+  {
+    "file": "src/apps/admin/ai/index.tsx",
+    "tableId": "apps/admin/ai/index.tsx:1",
+    "scope": "admin"
+  },
+  {
+    "file": "src/apps/admin/ai/index.tsx",
+    "tableId": "apps/admin/ai/index.tsx:2",
+    "scope": "admin"
+  },
+  {
+    "file": "src/apps/admin/ai/index.tsx",
+    "tableId": "apps/admin/ai/index.tsx:3",
+    "scope": "admin"
   }
 ]

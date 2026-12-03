@@ -1,4 +1,5 @@
-import { Badge, Banner, Button, Input, LayerCard, Switch, Table, Text } from "@cloudflare/kumo";
+import { Badge, Banner, Button, Input, LayerCard, Switch, Text } from "@cloudflare/kumo";
+import { ScopedTable as Table } from "../../../shared/components/ScopedTable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { aiAdminApi, type AiPlan, type AiReconcileResult, type AiSettings } from "../../../shared/api/ai";
@@ -95,7 +96,7 @@ function AccountsTab() {
         {close.error ? <Banner variant="error" title={getApiMessage(close.error)} /> : null}
         <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && !query.data?.list.length} emptyTitle="还没有开通任何客户">
           <div className="overflow-x-auto">
-            <Table>
+            <Table tableId="apps/admin/ai/index.tsx:1">
               <Table.Header variant="compact">
                 <Table.Row>
                   <Table.Head>客户 ID</Table.Head>
@@ -213,7 +214,7 @@ function PlansTab() {
         {remove.error ? <Banner variant="error" title={getApiMessage(remove.error)} /> : null}
         <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && !query.data?.length} emptyTitle="还没有套餐">
           <div className="overflow-x-auto">
-            <Table>
+            <Table tableId="apps/admin/ai/index.tsx:2">
               <Table.Header variant="compact">
                 <Table.Row>
                   <Table.Head>名称</Table.Head>
@@ -403,7 +404,7 @@ function BillingTab() {
           {charge.error ? <Banner variant="error" title={getApiMessage(charge.error)} /> : null}
           <PageState loading={bills.isLoading} error={bills.error ? getApiMessage(bills.error) : null} empty={!bills.isLoading && !bills.data?.length} emptyTitle="暂无账单">
             <div className="overflow-x-auto">
-              <Table>
+              <Table tableId="apps/admin/ai/index.tsx:3">
                 <Table.Header variant="compact">
                   <Table.Row>
                     <Table.Head>客户</Table.Head>
