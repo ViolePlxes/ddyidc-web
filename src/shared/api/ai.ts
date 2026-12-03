@@ -223,7 +223,8 @@ export const aiAdminApi = {
   deleteKey: (uid: string, id: string) =>
     adminRequest.delete<ApiEnvelope<{ deleted: boolean }>>(`/ai/keys/${id}`, { params: { uid } }).then(data),
   overview: () => adminRequest.get<ApiEnvelope<AiAdminOverview>>("/ai/overview").then(data),
-  models: () => adminRequest.get<ApiEnvelope<AiCatalogModel[]>>("/ai/models").then(data),
+  models: () => adminRequest.get<ApiEnvelope<{ list: AiCatalogModel[]; total: number; syncedAt: string }>>("/ai/models").then(data),
+  syncModels: () => adminRequest.post<ApiEnvelope<{ count: number; syncedAt: string }>>("/ai/models/sync").then(data),
   modelConfig: () => adminRequest.get<ApiEnvelope<AiModelConfig>>("/ai/model-config").then(data),
   logs: (query: { uid?: string; model?: string; status?: number; page?: number; pageSize?: number }) =>
     adminRequest

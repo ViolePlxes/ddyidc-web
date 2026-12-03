@@ -97,7 +97,7 @@ function MappingCard() {
     mutationFn: () => aiAdminApi.saveSettings({ modelMap: Object.fromEntries(rows.filter(row => row.publicName.trim() && row.modelId.trim()).map(row => [row.publicName.trim(), row.modelId.trim()])) }),
     onSuccess: async () => { await client.invalidateQueries({ queryKey: ["admin", "ai"] }); await client.invalidateQueries({ queryKey: ["ai", "catalog"] }); },
   });
-  const upstream = models.data ?? [];
+  const upstream = models.data?.list ?? [];
   return (
     <LayerCard>
       <LayerCard.Secondary>模型映射（客户调用名称 → 上游模型标识）</LayerCard.Secondary>
@@ -196,7 +196,7 @@ function PlansCard() {
           <Input label="每月 token 额度（0 表示不限）" type="number" value={monthlyTokens} onChange={event => setMonthlyTokens(event.target.value)} />
           <Input label="月费（元）" type="number" step="0.01" value={price} onChange={event => setPrice(event.target.value)} />
           <Input label="超额单价（元 / 1k tokens）" type="number" step="0.000001" value={overPrice} onChange={event => setOverPrice(event.target.value)} />
-          <Input label="模型范围（上游标识，逗号分隔，留空表示全部）" value={scope} onChange={event => setScope(event.target.value)} placeholder={(models.data ?? []).slice(0, 3).map(model => model.modelId).join(",")} />
+          <Input label="模型范围（上游标识，逗号分隔，留空表示全部）" value={scope} onChange={event => setScope(event.target.value)} placeholder={(models.data?.list ?? []).slice(0, 3).map(model => model.modelId).join(",")} />
           <div className="flex flex-wrap gap-4"><Switch label="上架" checked={enabled} onCheckedChange={setEnabled} /></div>
           {save.error ? <Banner variant="error" title={getApiMessage(save.error)} /> : null}
           <div className="flex justify-end gap-2"><Button variant="secondary" disabled={save.isPending} onClick={() => setEditing(null)}>取消</Button><Button loading={save.isPending} disabled={!name.trim()} onClick={() => save.mutate()}>保存</Button></div>

@@ -1,5 +1,5 @@
-import { Button, Input, LayerCard, Text } from "@cloudflare/kumo";
-import { useQuery } from "@tanstack/react-query";
+import { Banner, Button, Input, LayerCard, Text } from "@cloudflare/kumo";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { aiAdminApi } from "../../../shared/api/ai";
@@ -25,36 +25,57 @@ const mappings = [
 
 export function ModelsSection() {
   const navigate = useNavigate();
+  const client = useQueryClient();
   const query = useQuery({ queryKey: ["admin", "ai", "models"], queryFn: aiAdminApi.models });
   const [keyword, setKeyword] = useState("");
   const [kind, setKind] = useState("all");
   const [mapping, setMapping] = useState("all");
+  const [notice, setNotice] = useState<string | null>(null);
+  const sync = useMutation({
+    mutationFn: aiAdminApi.syncModels,
+    onSuccess: async result => {
+      setNotice(`已同步 ${result.count} 个模型（${new Date(result.syncedAt).toLocaleString("zh-CN")}）`);
+      await client.invalidateQueries({ queryKey: ["admin", "ai"] });
+      await client.invalidateQueries({ queryKey: ["ai", "catalog"] });
+    },
+    onError: () => setNotice(null),
+  });
+  const models = query.data?.list ?? [];
   const rows = useMemo(() => {
     const text = keyword.trim().toLowerCase();
-    return (query.data ?? []).filter(model => {
+    return models.filter(model => {
       if (kind !== "all" && model.application !== kind) return false;
       if (mapping === "mapped" && !model.mapped) return false;
       if (mapping === "unmapped" && model.mapped) return false;
       if (!text) return true;
       return model.modelId.toLowerCase().includes(text) || model.name.toLowerCase().includes(text) || model.publicName.toLowerCase().includes(text);
     });
-  }, [query.data, keyword, kind, mapping]);
-  const mappedTotal = (query.data ?? []).filter(model => model.mapped).length;
+  }, [models, keyword, kind, mapping]);
+  const mappedTotal = models.filter(model => model.mapped).length;
+  const syncedAt = query.data?.syncedAt;
   return (
     <LayerCard>
       <LayerCard.Secondary>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span>模型广场 · 上游 {query.data?.length ?? 0} 个模型，已映射 {mappedTotal} 个</span>
-          <Input label="搜索模型" value={keyword} onChange={event => setKeyword(event.target.value)} />
+          <span>模型广场 · 本地目录 {models.length} 个，已映射 {mappedTotal} 个</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input label="搜索模型" value={keyword} onChange={event => setKeyword(event.target.value)} />
+            <Button variant="secondary" loading={sync.isPending} onClick={() => { setNotice(null); sync.mutate(); }}>同步模型目录</Button>
+          </div>
         </div>
       </LayerCard.Secondary>
       <LayerCard.Primary className="grid gap-4">
-        <Text variant="secondary">数据来自网宿 OpenAPI `GET /api/v2/ai/models`。模型需要在「模型配置」里映射为客户调用名称，才会出现在客户的模型广场。</Text>
+        <Text variant="secondary">
+          目录保存在本地，客户访问不会触发上游调用；点击「同步模型目录」或等待每 12 小时定时同步。
+          {syncedAt ? `上次同步：${new Date(syncedAt).toLocaleString("zh-CN")}。` : "尚未同步过。"}
+        </Text>
+        {notice ? <Banner title={notice} /> : null}
+        {sync.error ? <Banner variant="error" title={getApiMessage(sync.error)} /> : null}
         <div className="flex flex-wrap items-center gap-3">
           <Tabs variant="segmented" tabs={kinds} value={kind} onValueChange={setKind} />
           <Tabs variant="segmented" tabs={mappings} value={mapping} onValueChange={setMapping} />
         </div>
-        <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && rows.length === 0} emptyTitle="没有匹配的模型">
+        <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && rows.length === 0} emptyTitle="没有匹配的模型" emptyDescription="如果本地目录为空，先点「同步模型目录」。">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {rows.map(model => (
               <AiModelCard
