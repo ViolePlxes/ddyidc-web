@@ -62,6 +62,30 @@ export async function sendRegistrationSMS(input: {
   return response.data.data;
 }
 
+
+export async function loginWithSMS(input: {
+  mobile: string;
+  code: string;
+  rememberMe?: boolean;
+  captchaGrant?: string;
+}): Promise<AuthPayload> {
+  const response = await userRequest.post<ApiEnvelope<AuthPayload>>("/auth/sms/login", {
+    mobile: input.mobile,
+    code: input.code,
+    rememberMe: Boolean(input.rememberMe),
+    captchaGrant: input.captchaGrant ?? "",
+  });
+  if (response.data.code !== 0) throw new Error(response.data.message || "登录失败");
+  const payload = response.data.data;
+  if (payload.refresh_token) saveRefreshSession(payload as Required<AuthPayload>, Boolean(input.rememberMe));
+  return payload;
+}
+
+export async function sendLoginSMS(input: { countryCode: string; mobile: string }): Promise<{ expiresIn: number }> {
+  const response = await userRequest.post<ApiEnvelope<{ expiresIn: number; mock?: boolean }>>("/auth/sms/send", { ...input, scene: "login" });
+  if (response.data.code !== 0) throw new Error(response.data.message || "验证码发送失败");
+  return response.data.data;
+}
 export async function logout(): Promise<void> {
   await userRequest.post("/auth/logout");
   clearRefreshSession();
