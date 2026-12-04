@@ -21,7 +21,7 @@ export interface AiModelCardProps {
 /** 按 Kumo Resource List 的卡片语言展示一个模型；高度与是否配置规格无关。 */
 export function AiModelCard({ title, subtitle, description, tags, stats, iconSrc, badge, onDetails }: AiModelCardProps) {
   return (
-    <Surface className="group flex h-full min-w-0 flex-col gap-2.5 overflow-hidden rounded-xl p-3.5 transition-transform duration-150 hover:-translate-y-0.5">
+    <Surface className="group flex h-[225px] min-w-0 flex-col gap-2 overflow-hidden rounded-xl p-3 transition-transform duration-150 hover:-translate-y-0.5">
       <div className="flex min-w-0 items-start gap-2.5">
         {iconSrc ? (
           <img
@@ -45,10 +45,10 @@ export function AiModelCard({ title, subtitle, description, tags, stats, iconSrc
       <div className="h-10 overflow-hidden">
         <Text variant="secondary">{description}</Text>
       </div>
-      <div className="flex h-11 flex-wrap content-start gap-1.5 overflow-hidden">
+      <div className="flex h-6 flex-wrap content-start gap-1.5 overflow-hidden">
         {tags.slice(0, 3).map(tag => <Badge key={tag}>{tag}</Badge>)}
       </div>
-      <div className="relative mt-auto h-12 border-t border-kumo-line pt-2">
+      <div className="relative mt-auto h-9 border-t border-kumo-line pt-1.5">
         <div className="flex flex-col gap-0.5 transition-opacity duration-150 group-hover:opacity-0">
           {stats?.map(item => (
             <Text key={item.label} variant="secondary">
