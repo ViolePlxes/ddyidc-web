@@ -142,6 +142,7 @@ export interface AiCatalogModel {
   trial: boolean;
   publicName: string;
   mapped: boolean;
+  published: boolean;
   inPlan: boolean;
   contextWindow?: string;
   maxOutput?: string;
@@ -227,7 +228,8 @@ export const aiAdminApi = {
   deleteKey: (uid: string, id: string) =>
     adminRequest.delete<ApiEnvelope<{ deleted: boolean }>>(`/ai/keys/${id}`, { params: { uid } }).then(data),
   overview: () => adminRequest.get<ApiEnvelope<AiAdminOverview>>("/ai/overview").then(data),
-  models: () => adminRequest.get<ApiEnvelope<{ list: AiCatalogModel[]; total: number; syncedAt: string }>>("/ai/models").then(data),
+  models: () => adminRequest.get<ApiEnvelope<{ list: AiCatalogModel[]; total: number; syncedAt: string; published: string[] }>>("/ai/models").then(data),
+  savePublished: (models: string[]) => adminRequest.put<ApiEnvelope<{ published: string[] }>>("/ai/models/published", { models }).then(data),
   syncModels: () => adminRequest.post<ApiEnvelope<{ count: number; syncedAt: string }>>("/ai/models/sync").then(data),
   saveModelMeta: (modelId: string, input: { contextWindow: string; maxOutput: string }) =>
     adminRequest.put<ApiEnvelope<{ modelId: string }>>(`/ai/models/${encodeURIComponent(modelId)}/meta`, input).then(data),

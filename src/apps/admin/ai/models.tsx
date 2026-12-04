@@ -1,24 +1,13 @@
-import { Banner, Button, Input, Select, Text } from "@cloudflare/kumo";
+import { Banner, Button, Input, Text } from "@cloudflare/kumo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { aiAdminApi, type AiCatalogModel } from "../../../shared/api/ai";
 import { getApiMessage } from "../../../shared/api/request";
 import { AiModelCard } from "../../../shared/components/AiModelCard";
 import { AiModelDetail } from "../../../shared/components/AiModelDetail";
-import { AiModelFilterBar, emptyAiModelFilters, type AiModelFilters } from "../../../shared/components/AiModelFilterBar";
-import {
-  capabilitiesOf,
-  contextBucketOf,
-  descriptionOf,
-  sortModelsForPlaza,
-  statsOf,
-  tagsOf,
-  vendorIcon,
-  vendorKey,
-  vendorOf,
-  type PlazaSort,
-} from "../../../shared/components/aiModelMeta";
+import { descriptionOf, statsOf, tagsOf, vendorIcon } from "../../../shared/components/aiModelMeta";
 import { Dialog } from "../../../shared/components/Dialog";
+import { ModelTagPicker } from "../../../shared/components/ModelTagPicker";
 import { PageState } from "../../../shared/components/PageState";
 
 interface SpecDraft {
@@ -30,20 +19,35 @@ interface SpecDraft {
 export function ModelsSection() {
   const client = useQueryClient();
   const query = useQuery({ queryKey: ["admin", "ai", "models"], queryFn: aiAdminApi.models });
-  const [filters, setFilters] = useState<AiModelFilters>(emptyAiModelFilters);
-  const [applied, setApplied] = useState<AiModelFilters>(emptyAiModelFilters);
-  const [sort, setSort] = useState<PlazaSort>("newest");
+  const models = useMemo(() => query.data?.list ?? [], [query.data]);
+  const [tags, setTags] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [spec, setSpec] = useState<SpecDraft | null>(null);
   const [detail, setDetail] = useState<AiCatalogModel | null>(null);
+  const initialized = useRef(false);
+  useEffect(() => {
+    if (initialized.current || !query.data) return;
+    initialized.current = true;
+    const published = query.data.published ?? [];
+    setTags(published.length ? published : models.filter(model => model.mapped).map(model => model.modelId));
+  }, [query.data, models]);
+
   const sync = useMutation({
     mutationFn: aiAdminApi.syncModels,
     onSuccess: async result => {
       setNotice(`已同步 ${result.count} 个模型（${new Date(result.syncedAt).toLocaleString("zh-CN")}）`);
-      await client.invalidateQueries({ queryKey: ["admin", "ai"] });
+      await client.invalidateQueries({ queryKey: ["admin", "ai", "models"] });
       await client.invalidateQueries({ queryKey: ["ai", "catalog"] });
     },
     onError: () => setNotice(null),
+  });
+  const save = useMutation({
+    mutationFn: () => aiAdminApi.savePublished(tags),
+    onSuccess: async result => {
+      setNotice(result.published.length ? `已保存 ${result.published.length} 个展示模型` : "展示名单已清空，客户端回退为展示已映射模型");
+      await client.invalidateQueries({ queryKey: ["admin", "ai", "models"] });
+      await client.invalidateQueries({ queryKey: ["ai", "catalog"] });
+    },
   });
   const saveSpec = useMutation({
     mutationFn: (draft: SpecDraft) => aiAdminApi.saveModelMeta(draft.model.modelId, { contextWindow: draft.context.trim(), maxOutput: draft.output.trim() }),
@@ -54,54 +58,44 @@ export function ModelsSection() {
       await client.invalidateQueries({ queryKey: ["ai", "catalog"] });
     },
   });
-  const models = query.data?.list ?? [];
-  const vendors = useMemo(() => {
-    const seen = new Map<string, string>();
-    for (const model of models) seen.set(vendorKey(model.modelId), vendorOf(model.modelId));
-    return [...seen.entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, "zh-CN"));
-  }, [models]);
-  const rows = useMemo(() => {
-    const keyword = applied.keyword.trim().toLowerCase();
-    const filtered = models.filter(model => {
-      if (applied.vendor !== "all" && vendorKey(model.modelId) !== applied.vendor) return false;
-      if (applied.application !== "all" && model.application !== applied.application) return false;
-      if (applied.capability !== "all" && !capabilitiesOf(model).includes(applied.capability)) return false;
-      if (applied.context !== "all" && contextBucketOf(model) !== applied.context) return false;
-      if (!keyword) return true;
-      return model.modelId.toLowerCase().includes(keyword) || model.name.toLowerCase().includes(keyword) || model.publicName.toLowerCase().includes(keyword);
-    });
-    return sortModelsForPlaza(filtered, sort);
-  }, [models, applied, sort]);
-  const mappedTotal = models.filter(model => model.mapped).length;
-  const syncedAt = query.data?.syncedAt;
+
+  const selected = models.filter(model => tags.includes(model.modelId));
+  const preview = (selected.length ? selected : models.filter(model => model.mapped)).slice(0, 24);
+
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span>模型广场 · 本地目录 {models.length} 个，已映射 {mappedTotal} 个</span>
+        <div>
+          <Text bold>模型广场展示设置</Text>
+          <Text variant="secondary">决定客户端模型广场显示哪些模型；留空则回退为「已映射模型」。</Text>
+        </div>
         <Button variant="secondary" loading={sync.isPending} onClick={() => { setNotice(null); sync.mutate(); }}>同步模型目录</Button>
       </div>
-        <Text variant="secondary">
-          目录保存在本地，客户访问不会触发上游调用；上下文与最大输出优先使用官方种子，管理端「规格」保存后以手动值为准。
-          {syncedAt ? `上次同步：${new Date(syncedAt).toLocaleString("zh-CN")}。` : "尚未同步过。"}
-        </Text>
-        {notice ? <Banner title={notice} /> : null}
-        {sync.error ? <Banner variant="error" title={getApiMessage(sync.error)} /> : null}
-        {saveSpec.error ? <Banner variant="error" title={getApiMessage(saveSpec.error)} /> : null}
-        <AiModelFilterBar
-          filters={filters}
-          vendors={vendors}
-          onChange={setFilters}
-          onSearch={() => setApplied(filters)}
-          onReset={() => { setFilters(emptyAiModelFilters); setApplied(emptyAiModelFilters); }}
-          extra={
-            <div className="w-36">
-              <Select label="排序" modal={false} value={sort} onValueChange={value => setSort((value ?? "newest") as PlazaSort)} items={{ newest: "最新优先", vendor: "按厂商", name: "按名称" }} />
-            </div>
-          }
+      {notice ? <Banner title={notice} /> : null}
+      {sync.error ? <Banner variant="error" title={getApiMessage(sync.error)} /> : null}
+      {save.error ? <Banner variant="error" title={getApiMessage(save.error)} /> : null}
+
+      <section className="grid gap-3">
+        <Text bold>展示的模型</Text>
+        <Text variant="secondary">打开下拉后点击模型即选中（高亮），再点一次取消；已选 {tags.length} 个。</Text>
+        <ModelTagPicker
+          options={models.map(model => ({ modelId: model.modelId, name: model.name || model.modelId }))}
+          value={tags}
+          onChange={setTags}
+          placeholder="选择要展示的模型"
         />
-        <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && rows.length === 0} emptyTitle="没有匹配的模型" emptyDescription="调整筛选条件或先同步模型目录。">
+        <div className="flex flex-wrap gap-2">
+          <Button loading={save.isPending} onClick={() => { setNotice(null); save.mutate(); }}>保存展示名单</Button>
+          <Button variant="secondary" onClick={() => setTags(models.filter(model => model.mapped).map(model => model.modelId))}>恢复为已映射模型</Button>
+          <Button variant="secondary" onClick={() => setTags([])}>清空</Button>
+        </div>
+      </section>
+
+      <section className="grid gap-3">
+        <Text bold>客户端预览（{preview.length}）</Text>
+        <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && preview.length === 0} emptyTitle="还没有展示模型" emptyDescription="在上方添加模型，或先同步目录。">
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(315px,1fr))] max-sm:[grid-template-columns:1fr]">
-            {rows.map(model => (
+            {preview.map(model => (
               <AiModelCard
                 key={model.modelId}
                 title={model.name || model.modelId}
@@ -115,8 +109,9 @@ export function ModelsSection() {
               />
             ))}
           </div>
-          <Text variant="secondary">共 {rows.length} 个模型。</Text>
         </PageState>
+      </section>
+
       <Dialog.Root open={Boolean(spec)} onOpenChange={value => { if (!saveSpec.isPending && !value) setSpec(null); }}>
         <Dialog className="grid gap-4 p-8">
           <Dialog.Title>模型规格</Dialog.Title>

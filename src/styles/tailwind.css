@@ -138,3 +138,9 @@ body:has([data-mobile-binding="true"]) {
 
 /* Startup sentinel, checked independently before interactive pages mount. */
 :root { --ddy-styles-ready: 1; }
+
+/* 多选下拉：已选中的选项保持底色，便于区分选中/未选中。 */
+[data-kumo-part="option"][data-selected] {
+  background-color: var(--color-kumo-tint);
+}
+
