@@ -1,4 +1,4 @@
-import { Banner, Button, Input, LayerCard, Select, Text } from "@cloudflare/kumo";
+import { Banner, Button, Input, Select, Text } from "@cloudflare/kumo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { aiAdminApi, type AiCatalogModel } from "../../../shared/api/ai";
@@ -75,14 +75,11 @@ export function ModelsSection() {
   const mappedTotal = models.filter(model => model.mapped).length;
   const syncedAt = query.data?.syncedAt;
   return (
-    <LayerCard>
-      <LayerCard.Secondary>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span>模型广场 · 本地目录 {models.length} 个，已映射 {mappedTotal} 个</span>
-          <Button variant="secondary" loading={sync.isPending} onClick={() => { setNotice(null); sync.mutate(); }}>同步模型目录</Button>
-        </div>
-      </LayerCard.Secondary>
-      <LayerCard.Primary className="grid gap-4">
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span>模型广场 · 本地目录 {models.length} 个，已映射 {mappedTotal} 个</span>
+        <Button variant="secondary" loading={sync.isPending} onClick={() => { setNotice(null); sync.mutate(); }}>同步模型目录</Button>
+      </div>
         <Text variant="secondary">
           目录保存在本地，客户访问不会触发上游调用；上下文与最大输出优先使用官方种子，管理端「规格」保存后以手动值为准。
           {syncedAt ? `上次同步：${new Date(syncedAt).toLocaleString("zh-CN")}。` : "尚未同步过。"}
@@ -98,7 +95,7 @@ export function ModelsSection() {
           onReset={() => { setFilters(emptyAiModelFilters); setApplied(emptyAiModelFilters); }}
           extra={
             <div className="w-36">
-              <Select label="排序" value={sort} onValueChange={value => setSort((value ?? "newest") as PlazaSort)} items={{ newest: "最新优先", vendor: "按厂商", name: "按名称" }} />
+              <Select label="排序" modal={false} value={sort} onValueChange={value => setSort((value ?? "newest") as PlazaSort)} items={{ newest: "最新优先", vendor: "按厂商", name: "按名称" }} />
             </div>
           }
         />
@@ -120,8 +117,6 @@ export function ModelsSection() {
           </div>
           <Text variant="secondary">共 {rows.length} 个模型。</Text>
         </PageState>
-      </LayerCard.Primary>
-
       <Dialog.Root open={Boolean(spec)} onOpenChange={value => { if (!saveSpec.isPending && !value) setSpec(null); }}>
         <Dialog className="grid gap-4 p-8">
           <Dialog.Title>模型规格</Dialog.Title>
@@ -135,6 +130,6 @@ export function ModelsSection() {
         </Dialog>
       </Dialog.Root>
       <AiModelDetail model={detail} onOpenChange={open => { if (!open) setDetail(null); }} />
-    </LayerCard>
+    </div>
   );
 }

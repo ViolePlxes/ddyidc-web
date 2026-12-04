@@ -3,7 +3,7 @@ import { Badge } from "../../../shared/components/Badge";
 import { ScopedTable as Table } from "../../../shared/components/ScopedTable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { aiApi, type AiKey, type AiKeyCreateResult } from "../../../shared/api/ai";
 import { getApiMessage } from "../../../shared/api/request";
 import { ConfirmAction } from "../../../shared/components/ConfirmAction";
@@ -11,7 +11,6 @@ import { Dialog } from "../../../shared/components/Dialog";
 import { MetricGrid } from "../../../shared/components/MetricGrid";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { PageState } from "../../../shared/components/PageState";
-import { Tabs } from "../../../shared/components/Tabs";
 import { ModelsSection } from "./models";
 
 const sections = [
@@ -24,15 +23,10 @@ const sections = [
 
 export function AiConsole() {
   const location = useLocation();
-  const navigate = useNavigate();
   const current = sections.find(section => location.pathname.startsWith(section.href))?.value ?? "models";
   return (
     <div className="grid gap-6">
       <PageHeader title="边缘 AI" description="模型广场、令牌、模型配置、用量与请求日志。调用地址与 OpenAI SDK 兼容。" />
-      <Tabs variant="segmented" tabs={sections.map(({ value, label }) => ({ value, label }))} value={current} onValueChange={value => {
-        const target = sections.find(section => section.value === value);
-        if (target) navigate(target.href);
-      }} />
       {current === "models" ? <ModelsSection /> : null}
       {current === "tokens" ? <TokensSection /> : null}
       {current === "config" ? <ConfigSection /> : null}

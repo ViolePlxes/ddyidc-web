@@ -2,13 +2,12 @@ import { LayerCard } from "@cloudflare/kumo";
 import { Badge } from "../../../shared/components/Badge";
 import { ScopedTable as Table } from "../../../shared/components/ScopedTable";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { aiAdminApi } from "../../../shared/api/ai";
 import { getApiMessage } from "../../../shared/api/request";
 import { MetricGrid } from "../../../shared/components/MetricGrid";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { PageState } from "../../../shared/components/PageState";
-import { Tabs } from "../../../shared/components/Tabs";
 import { formatTokens } from "./shared";
 import { ModelsSection } from "./models";
 import { TokensSection } from "./tokens";
@@ -25,17 +24,12 @@ const sections = [
 
 export function AiAdmin() {
   const location = useLocation();
-  const navigate = useNavigate();
   const current = sections.find(section => location.pathname.endsWith(section.href))?.value
     ?? sections.find(section => location.pathname.includes(section.href))?.value
     ?? "dashboard";
   return (
     <div className="grid gap-6">
       <PageHeader title="边缘 AI 管理" description="网宿边缘 AI 网关的模型、令牌、配置、用量与请求日志。" />
-      <Tabs variant="segmented" tabs={sections.map(({ value, label }) => ({ value, label }))} value={current} onValueChange={value => {
-        const target = sections.find(section => section.value === value);
-        if (target) navigate(target.href);
-      }} />
       {current === "models" ? <ModelsSection /> : null}
       {current === "tokens" ? <TokensSection /> : null}
       {current === "config" ? <ConfigSection /> : null}

@@ -1,4 +1,4 @@
-import { Banner, LayerCard, Select, Text } from "@cloudflare/kumo";
+import { Banner, Select, Text } from "@cloudflare/kumo";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { aiApi, type AiCatalogModel } from "../../../shared/api/ai";
@@ -47,11 +47,8 @@ export function ModelsSection() {
     return sortModelsForPlaza(filtered, sort);
   }, [models, applied, sort]);
   return (
-    <LayerCard>
-      <LayerCard.Secondary>
-        <span>模型广场 · 共 {models.length} 个模型，可调用 {models.filter(model => model.mapped).length} 个</span>
-      </LayerCard.Secondary>
-      <LayerCard.Primary className="grid gap-4">
+    <div className="grid gap-4">
+      <span>模型广场 · 共 {models.length} 个模型，可调用 {models.filter(model => model.mapped).length} 个</span>
         <Text variant="secondary">调用时 model 使用「调用名称」；地址为本站 <code>/v1/chat/completions</code>，鉴权用「令牌管理」里创建的密钥。</Text>
         {notOpened ? <Banner variant="alert" title="尚未开通边缘 AI" description="模型可以浏览；创建令牌和调用前请联系管理员开通套餐。" /> : null}
         <AiModelFilterBar
@@ -62,7 +59,7 @@ export function ModelsSection() {
           onReset={() => { setFilters(emptyAiModelFilters); setApplied(emptyAiModelFilters); }}
           extra={
             <div className="w-36">
-              <Select label="排序" value={sort} onValueChange={value => setSort((value ?? "newest") as PlazaSort)} items={{ newest: "最新优先", vendor: "按厂商", name: "按名称" }} />
+              <Select label="排序" modal={false} value={sort} onValueChange={value => setSort((value ?? "newest") as PlazaSort)} items={{ newest: "最新优先", vendor: "按厂商", name: "按名称" }} />
             </div>
           }
         />
@@ -87,8 +84,7 @@ export function ModelsSection() {
           </div>
           <Text variant="secondary">共 {rows.length} 个模型。</Text>
         </PageState>
-      </LayerCard.Primary>
       <AiModelDetail model={detail} onOpenChange={open => { if (!open) setDetail(null); }} />
-    </LayerCard>
+    </div>
   );
 }
