@@ -9,18 +9,23 @@ export interface AiModelCardProps {
   description: string;
   tags: string[];
   footer: Array<{ label: string; value: string }>;
+  iconSrc?: string;
   badge?: ReactNode;
   action?: ReactNode;
 }
 
 /** 按 Kumo Resource List 的卡片语言展示一个模型。 */
-export function AiModelCard({ title, subtitle, copyLabel, description, tags, footer, badge, action }: AiModelCardProps) {
+export function AiModelCard({ title, subtitle, copyLabel, description, tags, footer, iconSrc, badge, action }: AiModelCardProps) {
   return (
     <Surface className="flex h-full min-w-0 flex-col gap-3 p-4">
       <div className="flex min-w-0 items-start gap-3">
-        <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-kumo-base text-lg font-semibold text-kumo-brand">
-          {title.slice(0, 1).toUpperCase()}
-        </div>
+        {iconSrc ? (
+          <img src={iconSrc} alt="" aria-hidden className="size-10 shrink-0 rounded-lg object-contain" loading="lazy" />
+        ) : (
+          <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-kumo-base text-lg font-semibold text-kumo-brand">
+            {title.slice(0, 1).toUpperCase()}
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <Text bold truncate title={title}>{title}</Text>
           <InlineCopyText

@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { aiAdminApi } from "../../../shared/api/ai";
 import { getApiMessage } from "../../../shared/api/request";
 import { AiModelCard } from "../../../shared/components/AiModelCard";
-import { applicationOf, descriptionOf, tagsOf } from "../../../shared/components/aiModelMeta";
+import { applicationOf, descriptionOf, tagsOf, vendorIcon } from "../../../shared/components/aiModelMeta";
 import { PageState } from "../../../shared/components/PageState";
 import { Tabs } from "../../../shared/components/Tabs";
 
@@ -84,6 +84,7 @@ export function ModelsSection() {
                 subtitle={model.modelId}
                 copyLabel="复制模型标识"
                 description={descriptionOf(model)}
+                iconSrc={vendorIcon(model.modelId)}
                 tags={tagsOf(model, model.publicName)}
                 badge={model.mapped ? <Button variant="ghost" onClick={() => navigate("/admin/ai/config")}>已映射</Button> : null}
                 footer={[

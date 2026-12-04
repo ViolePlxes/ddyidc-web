@@ -1,21 +1,26 @@
 import type { AiCatalogModel } from "../api/ai";
 
-const vendors: Array<[RegExp, string]> = [
-  [/^gpt|^o\d|^chatgpt/i, "OpenAI"],
-  [/^claude/i, "Anthropic"],
-  [/^gemini/i, "Google"],
-  [/^qwen/i, "通义千问"],
-  [/^kimi/i, "Moonshot Kimi"],
-  [/^glm/i, "智谱 GLM"],
-  [/doubao|seedream|seedance/i, "豆包"],
-  [/^deepseek/i, "DeepSeek"],
-  [/minimax/i, "MiniMax"],
-  [/kling/i, "可灵"],
-  [/vidu/i, "生数 Vidu"],
-  [/^grok/i, "xAI"],
-  [/^whisper|tts|transcribe/i, "语音"],
-  [/embedding/i, "向量"],
-  [/^gpt-image/i, "OpenAI"],
+interface VendorRule {
+  pattern: RegExp;
+  label: string;
+  icon: string;
+}
+
+const rules: VendorRule[] = [
+  { pattern: /^claude/i, label: "Anthropic", icon: "anthropic" },
+  { pattern: /^gemini|^veo/i, label: "Google", icon: "google" },
+  { pattern: /^azure/i, label: "Azure", icon: "azure" },
+  { pattern: /^(text-embedding-v|embedding-v)/i, label: "阿里云", icon: "alibaba" },
+  { pattern: /^(gpt|o\d|chatgpt)|^text-embedding-3|whisper|transcribe|tts/i, label: "OpenAI", icon: "openai" },
+  { pattern: /^deepseek/i, label: "DeepSeek", icon: "deepseek" },
+  { pattern: /^qwen/i, label: "通义千问", icon: "qwen" },
+  { pattern: /^kimi/i, label: "Moonshot Kimi", icon: "kimi" },
+  { pattern: /^glm/i, label: "智谱 GLM", icon: "zhipu" },
+  { pattern: /doubao|seedream|seedance/i, label: "豆包", icon: "doubao" },
+  { pattern: /minimax/i, label: "MiniMax", icon: "minimax" },
+  { pattern: /^kling/i, label: "可灵", icon: "kling" },
+  { pattern: /^viduq|^vidu/i, label: "生数 Vidu", icon: "vidu" },
+  { pattern: /^grok/i, label: "xAI", icon: "xai" },
 ];
 
 const applications: Record<string, string> = {
@@ -26,8 +31,17 @@ const applications: Record<string, string> = {
   vector: "向量嵌入",
 };
 
+function ruleOf(modelId: string): VendorRule {
+  return rules.find(rule => rule.pattern.test(modelId)) ?? { pattern: /$^/, label: "通用模型", icon: "generic" };
+}
+
 export function vendorOf(modelId: string): string {
-  return vendors.find(([pattern]) => pattern.test(modelId))?.[1] ?? "通用模型";
+  return ruleOf(modelId).label;
+}
+
+/** 纯图标（无品牌文字）SVG，放在 public/brand-icons 下。 */
+export function vendorIcon(modelId: string): string {
+  return `/brand-icons/${ruleOf(modelId).icon}.svg`;
 }
 
 export function applicationOf(application: string): string {

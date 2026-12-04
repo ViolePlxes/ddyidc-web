@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { aiApi } from "../../../shared/api/ai";
 import { getApiMessage } from "../../../shared/api/request";
 import { AiModelCard } from "../../../shared/components/AiModelCard";
-import { applicationOf, descriptionOf, tagsOf } from "../../../shared/components/aiModelMeta";
+import { applicationOf, descriptionOf, tagsOf, vendorIcon } from "../../../shared/components/aiModelMeta";
 import { PageState } from "../../../shared/components/PageState";
 import { Tabs } from "../../../shared/components/Tabs";
 
@@ -52,6 +52,7 @@ export function ModelsSection() {
                 subtitle={model.mapped ? (model.publicName || model.modelId) : model.modelId}
                 copyLabel={model.mapped ? "复制调用名称" : "复制模型标识"}
                 description={descriptionOf(model)}
+                iconSrc={vendorIcon(model.modelId)}
                 tags={[
                   ...tagsOf(model, model.mapped ? model.publicName : ""),
                   ...(model.mapped ? [] : ["未开放调用"]),
