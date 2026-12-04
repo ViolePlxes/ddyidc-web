@@ -97,7 +97,7 @@ export function ModelsSection() {
           <Select label="排序" value={sort} onValueChange={value => setSort((value ?? "newest") as PlazaSort)} items={{ newest: "最新优先", vendor: "按厂商", name: "按名称" }} />
         </div>
         <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && rows.length === 0} emptyTitle="没有匹配的模型" emptyDescription="如果本地目录为空，先点「同步模型目录」。">
-          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,315px)] justify-center max-sm:[grid-template-columns:1fr]">
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(225px,1fr))]">
             {rows.map(model => (
               <AiModelCard
                 key={model.modelId}
