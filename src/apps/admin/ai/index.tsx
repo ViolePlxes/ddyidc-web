@@ -24,8 +24,8 @@ const sections = [
 
 export function AiAdmin() {
   const location = useLocation();
-  const current = sections.find(section => location.pathname.endsWith(section.href))?.value
-    ?? sections.find(section => location.pathname.includes(section.href))?.value
+  const path = "/admin" + location.pathname.replace(/^\/dd-admin-[a-z0-9]{24,64}/, "");
+  const current = sections.find(section => path === section.href || path.startsWith(section.href + "/"))?.value
     ?? "dashboard";
   return (
     <div className="grid gap-6">
