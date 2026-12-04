@@ -101,6 +101,60 @@ function compareScore(left: number[], right: number[]): number {
 
 export type PlazaSort = "newest" | "vendor" | "name";
 
+export const applicationOptions = [
+  { value: "text", label: "文本" },
+  { value: "image", label: "图像" },
+  { value: "video", label: "视频" },
+  { value: "audio", label: "音频" },
+  { value: "vector", label: "向量" },
+];
+
+export const capabilityOptions = [
+  { value: "reasoning", label: "推理增强" },
+  { value: "code", label: "代码生成" },
+  { value: "multimodal", label: "多模态" },
+  { value: "long", label: "长上下文" },
+];
+
+export const contextOptions = [
+  { value: "small", label: "32K 以下" },
+  { value: "mid", label: "32K - 128K" },
+  { value: "large", label: "128K - 1M" },
+  { value: "xl", label: "1M 以上" },
+];
+
+export function contextTokens(model: AiCatalogModel): number {
+  const raw = (model.contextWindow ?? "").trim().toUpperCase();
+  const match = raw.match(/^([\d.]+)\s*(K|M)?/);
+  if (!match) return 0;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value)) return 0;
+  if (match[2] === "M") return Math.round(value * 1_000_000);
+  if (match[2] === "K") return Math.round(value * 1_000);
+  return Math.round(value);
+}
+
+export function contextBucketOf(model: AiCatalogModel): string {
+  const tokens = contextTokens(model);
+  if (!tokens) return "";
+  if (tokens < 32_000) return "small";
+  if (tokens < 128_000) return "mid";
+  if (tokens < 1_000_000) return "large";
+  return "xl";
+}
+
+/** 能力标签是按模型名/规格做的启发式标注，用于筛选，不改变模型本身。 */
+export function capabilitiesOf(model: AiCatalogModel): string[] {
+  const id = model.modelId;
+  const tags: string[] = [];
+  if (/^o\d|thinking|reason/i.test(id) || /^gpt-5(\D|$)/i.test(id) || /deepseek-v4|glm-5|kimi-k3/i.test(id)) tags.push("reasoning");
+  if (/code|coder|codex/i.test(id)) tags.push("code");
+  if (/gemini|gpt-4o|doubao|qwen-vl|claude|grok/i.test(id)) tags.push("multimodal");
+  if (contextTokens(model) >= 200_000) tags.push("long");
+  return tags;
+}
+
+
 export function sortModelsForPlaza<T extends { modelId: string }>(models: T[], sort: PlazaSort = "newest"): T[] {
   const rows = models.map(model => ({ model, vendor: vendorKey(model.modelId), score: versionScore(model.modelId) }));
   if (sort === "name") {

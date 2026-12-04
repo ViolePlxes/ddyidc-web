@@ -5,24 +5,21 @@ import { aiAdminApi, type AiCatalogModel } from "../../../shared/api/ai";
 import { getApiMessage } from "../../../shared/api/request";
 import { AiModelCard } from "../../../shared/components/AiModelCard";
 import { AiModelDetail } from "../../../shared/components/AiModelDetail";
-import { descriptionOf, sortModelsForPlaza, statsOf, tagsOf, vendorIcon, type PlazaSort } from "../../../shared/components/aiModelMeta";
+import { AiModelFilterBar, emptyAiModelFilters, type AiModelFilters } from "../../../shared/components/AiModelFilterBar";
+import {
+  capabilitiesOf,
+  contextBucketOf,
+  descriptionOf,
+  sortModelsForPlaza,
+  statsOf,
+  tagsOf,
+  vendorIcon,
+  vendorKey,
+  vendorOf,
+  type PlazaSort,
+} from "../../../shared/components/aiModelMeta";
 import { Dialog } from "../../../shared/components/Dialog";
 import { PageState } from "../../../shared/components/PageState";
-import { Tabs } from "../../../shared/components/Tabs";
-
-const kinds = [
-  { value: "all", label: "全部" },
-  { value: "text", label: "文本" },
-  { value: "image", label: "图像" },
-  { value: "video", label: "视频" },
-  { value: "audio", label: "音频" },
-  { value: "vector", label: "向量" },
-];
-const mappings = [
-  { value: "all", label: "全部模型" },
-  { value: "mapped", label: "已映射" },
-  { value: "unmapped", label: "未映射" },
-];
 
 interface SpecDraft {
   model: AiCatalogModel;
@@ -33,9 +30,8 @@ interface SpecDraft {
 export function ModelsSection() {
   const client = useQueryClient();
   const query = useQuery({ queryKey: ["admin", "ai", "models"], queryFn: aiAdminApi.models });
-  const [keyword, setKeyword] = useState("");
-  const [kind, setKind] = useState("all");
-  const [mapping, setMapping] = useState("all");
+  const [filters, setFilters] = useState<AiModelFilters>(emptyAiModelFilters);
+  const [applied, setApplied] = useState<AiModelFilters>(emptyAiModelFilters);
   const [sort, setSort] = useState<PlazaSort>("newest");
   const [notice, setNotice] = useState<string | null>(null);
   const [spec, setSpec] = useState<SpecDraft | null>(null);
@@ -59,17 +55,23 @@ export function ModelsSection() {
     },
   });
   const models = query.data?.list ?? [];
+  const vendors = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const model of models) seen.set(vendorKey(model.modelId), vendorOf(model.modelId));
+    return [...seen.entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, "zh-CN"));
+  }, [models]);
   const rows = useMemo(() => {
-    const text = keyword.trim().toLowerCase();
+    const keyword = applied.keyword.trim().toLowerCase();
     const filtered = models.filter(model => {
-      if (kind !== "all" && model.application !== kind) return false;
-      if (mapping === "mapped" && !model.mapped) return false;
-      if (mapping === "unmapped" && model.mapped) return false;
-      if (!text) return true;
-      return model.modelId.toLowerCase().includes(text) || model.name.toLowerCase().includes(text) || model.publicName.toLowerCase().includes(text);
+      if (applied.vendor !== "all" && vendorKey(model.modelId) !== applied.vendor) return false;
+      if (applied.application !== "all" && model.application !== applied.application) return false;
+      if (applied.capability !== "all" && !capabilitiesOf(model).includes(applied.capability)) return false;
+      if (applied.context !== "all" && contextBucketOf(model) !== applied.context) return false;
+      if (!keyword) return true;
+      return model.modelId.toLowerCase().includes(keyword) || model.name.toLowerCase().includes(keyword) || model.publicName.toLowerCase().includes(keyword);
     });
     return sortModelsForPlaza(filtered, sort);
-  }, [models, keyword, kind, mapping, sort]);
+  }, [models, applied, sort]);
   const mappedTotal = models.filter(model => model.mapped).length;
   const syncedAt = query.data?.syncedAt;
   return (
@@ -77,26 +79,30 @@ export function ModelsSection() {
       <LayerCard.Secondary>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span>模型广场 · 本地目录 {models.length} 个，已映射 {mappedTotal} 个</span>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input label="搜索模型" value={keyword} onChange={event => setKeyword(event.target.value)} />
-            <Button variant="secondary" loading={sync.isPending} onClick={() => { setNotice(null); sync.mutate(); }}>同步模型目录</Button>
-          </div>
+          <Button variant="secondary" loading={sync.isPending} onClick={() => { setNotice(null); sync.mutate(); }}>同步模型目录</Button>
         </div>
       </LayerCard.Secondary>
       <LayerCard.Primary className="grid gap-4">
         <Text variant="secondary">
-          目录保存在本地，客户访问不会触发上游调用；点击「同步模型目录」或等待每 12 小时定时同步。上下文与最大输出优先使用官方种子，管理端「规格」保存后以手动值为准。
+          目录保存在本地，客户访问不会触发上游调用；上下文与最大输出优先使用官方种子，管理端「规格」保存后以手动值为准。
           {syncedAt ? `上次同步：${new Date(syncedAt).toLocaleString("zh-CN")}。` : "尚未同步过。"}
         </Text>
         {notice ? <Banner title={notice} /> : null}
         {sync.error ? <Banner variant="error" title={getApiMessage(sync.error)} /> : null}
         {saveSpec.error ? <Banner variant="error" title={getApiMessage(saveSpec.error)} /> : null}
-        <div className="flex flex-wrap items-center gap-3">
-          <Tabs variant="segmented" tabs={kinds} value={kind} onValueChange={setKind} />
-          <Tabs variant="segmented" tabs={mappings} value={mapping} onValueChange={setMapping} />
-          <Select label="排序" value={sort} onValueChange={value => setSort((value ?? "newest") as PlazaSort)} items={{ newest: "最新优先", vendor: "按厂商", name: "按名称" }} />
-        </div>
-        <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && rows.length === 0} emptyTitle="没有匹配的模型" emptyDescription="如果本地目录为空，先点「同步模型目录」。">
+        <AiModelFilterBar
+          filters={filters}
+          vendors={vendors}
+          onChange={setFilters}
+          onSearch={() => setApplied(filters)}
+          onReset={() => { setFilters(emptyAiModelFilters); setApplied(emptyAiModelFilters); }}
+          extra={
+            <div className="w-36">
+              <Select label="排序" value={sort} onValueChange={value => setSort((value ?? "newest") as PlazaSort)} items={{ newest: "最新优先", vendor: "按厂商", name: "按名称" }} />
+            </div>
+          }
+        />
+        <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && rows.length === 0} emptyTitle="没有匹配的模型" emptyDescription="调整筛选条件或先同步模型目录。">
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(315px,1fr))] max-sm:[grid-template-columns:1fr]">
             {rows.map(model => (
               <AiModelCard
