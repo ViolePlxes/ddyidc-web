@@ -51,7 +51,7 @@ export function ModelsSection() {
           <Select label="排序" value={sort} onValueChange={value => setSort((value ?? "newest") as PlazaSort)} items={{ newest: "最新优先", vendor: "按厂商", name: "按名称" }} />
         </div>
         <PageState loading={query.isLoading} error={query.error ? getApiMessage(query.error) : null} empty={!query.isLoading && rows.length === 0} emptyTitle="暂无可调用模型" emptyDescription="请联系管理员开通套餐或配置模型映射。">
-          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(225px,1fr))]">
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(315px,1fr))] max-sm:[grid-template-columns:1fr]">
             {rows.map(model => (
               <AiModelCard
                 key={model.modelId}
