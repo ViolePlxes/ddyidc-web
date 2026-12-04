@@ -143,6 +143,10 @@ export interface AiCatalogModel {
   publicName: string;
   mapped: boolean;
   inPlan: boolean;
+  contextWindow?: string;
+  maxOutput?: string;
+  metaSource?: string;
+  metaUpdatedAt?: string;
 }
 export interface AiAdminOverview {
   accounts: number;
@@ -225,6 +229,8 @@ export const aiAdminApi = {
   overview: () => adminRequest.get<ApiEnvelope<AiAdminOverview>>("/ai/overview").then(data),
   models: () => adminRequest.get<ApiEnvelope<{ list: AiCatalogModel[]; total: number; syncedAt: string }>>("/ai/models").then(data),
   syncModels: () => adminRequest.post<ApiEnvelope<{ count: number; syncedAt: string }>>("/ai/models/sync").then(data),
+  saveModelMeta: (modelId: string, input: { contextWindow: string; maxOutput: string }) =>
+    adminRequest.put<ApiEnvelope<{ modelId: string }>>(`/ai/models/${encodeURIComponent(modelId)}/meta`, input).then(data),
   modelConfig: () => adminRequest.get<ApiEnvelope<AiModelConfig>>("/ai/model-config").then(data),
   logs: (query: { uid?: string; model?: string; status?: number; page?: number; pageSize?: number }) =>
     adminRequest

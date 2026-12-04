@@ -1,4 +1,5 @@
 import type { AiCatalogModel } from "../api/ai";
+import type { AiModelStat } from "./AiModelCard";
 
 interface VendorRule {
   pattern: RegExp;
@@ -39,6 +40,10 @@ export function vendorOf(modelId: string): string {
   return ruleOf(modelId).label;
 }
 
+export function vendorKey(modelId: string): string {
+  return ruleOf(modelId).icon;
+}
+
 /** 纯图标（无品牌文字）SVG，放在 public/brand-icons 下。 */
 export function vendorIcon(modelId: string): string {
   return `/brand-icons/${ruleOf(modelId).icon}.svg`;
@@ -60,4 +65,59 @@ export function tagsOf(model: AiCatalogModel, mappedName?: string): string[] {
   if (mappedName) tags.push(`调用名 ${mappedName}`);
   tags.push(model.trial ? "试用" : "正式");
   return tags.slice(0, 4);
+}
+
+/** 只有拿到了上下文或最大输出才返回字段，前端据此决定是否渲染底部一行。 */
+export function statsOf(model: AiCatalogModel): AiModelStat[] {
+  const stats: AiModelStat[] = [];
+  if (model.contextWindow) stats.push({ label: "上下文", value: model.contextWindow });
+  if (model.maxOutput) stats.push({ label: "最大输出", value: model.maxOutput });
+  return stats;
+}
+
+/**
+ * 新版本优先，但同一厂商/系列保持相邻：
+ * 1. 提取版本号（纯数字段）或日期后缀（doubao-...-260628）；
+ * 2. 每个厂商取旗下最新版本分，按该分排序厂商；
+ * 3. 厂商内按版本分降序，再按模型名降序。
+ */
+function versionScore(modelId: string): number[] {
+  const date = modelId.match(/(?:^|[^\d])(2\d{5})(?:[^\d]|$)/);
+  if (date) return [9_999_999, Number(date[1])];
+  const tokens = modelId.match(/\d+(?:\.\d+)*/g) ?? [];
+  const numbers = tokens.flatMap(token => token.split(".").map(Number)).slice(0, 6);
+  return numbers.length ? numbers : [0];
+}
+
+function compareScore(left: number[], right: number[]): number {
+  const length = Math.max(left.length, right.length);
+  for (let index = 0; index < length; index += 1) {
+    const a = left[index] ?? 0;
+    const b = right[index] ?? 0;
+    if (a !== b) return a - b;
+  }
+  return 0;
+}
+
+export type PlazaSort = "newest" | "vendor" | "name";
+
+export function sortModelsForPlaza<T extends { modelId: string }>(models: T[], sort: PlazaSort = "newest"): T[] {
+  const rows = models.map(model => ({ model, vendor: vendorKey(model.modelId), score: versionScore(model.modelId) }));
+  if (sort === "name") {
+    return [...rows].sort((a, b) => a.model.modelId.localeCompare(b.model.modelId, "en")).map(row => row.model);
+  }
+  if (sort === "vendor") {
+    return [...rows].sort((a, b) => a.vendor.localeCompare(b.vendor, "en") || compareScore(b.score, a.score)).map(row => row.model);
+  }
+  const best = new Map<string, number[]>();
+  for (const row of rows) {
+    const current = best.get(row.vendor);
+    if (!current || compareScore(row.score, current) > 0) best.set(row.vendor, row.score);
+  }
+  return [...rows]
+    .sort((a, b) => {
+      if (a.vendor !== b.vendor) return compareScore(best.get(b.vendor)!, best.get(a.vendor)!);
+      return compareScore(b.score, a.score) || a.model.modelId.localeCompare(b.model.modelId, "en");
+    })
+    .map(row => row.model);
 }
