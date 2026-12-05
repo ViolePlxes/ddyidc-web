@@ -1,7 +1,7 @@
 import { Dialog, DialogPresence } from "../../../shared/components/Dialog";
 import { GroupProducts } from "./GroupProducts";
 import { invalidateCatalog, publishCatalogChange } from "../../../shared/utils/catalogCache";
-import { Badge, type BadgeVariant, Banner, Button, Checkbox, Input, LayerCard, Select, Sidebar, Switch } from "@cloudflare/kumo";
+import { Badge, type BadgeVariant, Banner, Button, Checkbox, Input, Select, Sidebar, Switch } from "@cloudflare/kumo";
 import { ArrowDownIcon, ArrowUpIcon, FolderIcon, FolderPlusIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -11,13 +11,70 @@ import { getApiMessage } from "../../../shared/api/request";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { PageState } from "../../../shared/components/PageState";
 
-const badgeColorItems: Record<string, string> = {
-  "": "默认（primary）", primary: "深色 primary", secondary: "浅灰 secondary", info: "蓝 info",
-  success: "绿 success", warning: "橙 warning", error: "红 error", neutral: "中性 neutral",
-  blue: "蓝 blue", green: "绿 green", teal: "青 teal", "teal-subtle": "浅青 teal-subtle",
-  purple: "紫 purple", orange: "橙 orange", red: "红 red", outline: "描边 outline", beta: "虚线 beta",
-};
-const badgeAppearanceItems: Record<string, string> = { "": "填充 filled", filled: "填充 filled", dot: "圆点 dot" };
+// Badge pickers follow the model-marketplace filter bar: the label stays fixed on the left
+// and the current value follows it. Options render the real Kumo badge so the colour and the
+// appearance can be chosen by eye instead of by name.
+function BadgeSample({ variant, appearance, children }: { variant: string; appearance: string; children: React.ReactNode }) {
+  return <Badge variant={(variant || "primary") as BadgeVariant} appearance={appearance === "dot" ? "dot" : "filled"}>{children}</Badge>;
+}
+
+const badgeColours: Array<{ value: string; label: string }> = [
+  { value: "", label: "默认" },
+  { value: "primary", label: "主色" },
+  { value: "secondary", label: "次色" },
+  { value: "info", label: "信息" },
+  { value: "success", label: "成功" },
+  { value: "warning", label: "警告" },
+  { value: "error", label: "错误" },
+  { value: "neutral", label: "中性" },
+  { value: "blue", label: "蓝" },
+  { value: "green", label: "绿" },
+  { value: "teal", label: "青" },
+  { value: "teal-subtle", label: "浅青" },
+  { value: "purple", label: "紫" },
+  { value: "orange", label: "橙" },
+  { value: "red", label: "红" },
+  { value: "outline", label: "描边" },
+  { value: "beta", label: "内测" },
+];
+
+const badgeAppearances: Array<{ value: string; label: string }> = [
+  { value: "", label: "填充" },
+  { value: "filled", label: "填充" },
+  { value: "dot", label: "圆点" },
+];
+
+function LabeledBadgeSelect({ label, value, options, sample, onChange, className, disabled }: {
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  /** Rendered inside each option so the choice is visible by eye. */
+  sample: (option: { value: string; label: string }) => React.ReactNode;
+  onChange: (value: string) => void;
+  className?: string;
+  disabled?: boolean;
+}) {
+  const items: Record<string, React.ReactNode> = Object.fromEntries(options.map(option => [option.value, sample(option)]));
+  const current = options.find(option => option.value === value) ?? options[0]!;
+  return (
+    <Select
+      aria-label={label}
+      size="base"
+      modal={false}
+      disabled={disabled}
+      items={items}
+      value={value}
+      onValueChange={next => onChange(next ?? "")}
+      className={className}
+      renderValue={() => (
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="shrink-0 text-kumo-subtle">{label}：</span>
+          <span className="flex min-w-0 items-center truncate text-kumo-strong">{sample(current)}</span>
+        </span>
+      )}
+    />
+  );
+}
 
 function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, onCancel }: {
   group?: ProductGroup; parentId: string; onSaved: (id: string) => void;
@@ -60,11 +117,15 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
       <Input label="图标标识" value={icon} maxLength={255} placeholder="留空使用默认图标" onChange={(e) => { setIcon(e.target.value); dirty(name, e.target.value, enabled); }} />
     </div>
     <Switch label="显示此分组" checked={enabled} disabled={save.isPending} onCheckedChange={(value) => { setEnabled(value); dirty(name, icon, value); }} />
-    <div className="grid gap-4 rounded-lg border border-kumo-hairline p-4 sm:grid-cols-3">
-      <Input label="分类徽标文字" value={badgeText} maxLength={16} placeholder="留空则不显示徽标" onChange={(e) => { setBadgeText(e.target.value); dirty(name, icon, enabled, e.target.value); }} />
-      <Select label="徽标颜色" value={badgeVariant} disabled={!badgeText.trim()} items={badgeColorItems} onValueChange={(value) => { const next = value ?? ""; setBadgeVariant(next); dirty(name, icon, enabled, badgeText, next); }} />
-      <Select label="徽标样式" value={badgeAppearance} disabled={!badgeText.trim()} items={badgeAppearanceItems} onValueChange={(value) => { const next = value ?? ""; setBadgeAppearance(next); dirty(name, icon, enabled, badgeText, badgeVariant, next); }} />
-      {badgeText.trim() ? <div className="flex items-center gap-2 text-sm text-kumo-subtle">预览 <Badge variant={(badgeVariant || "primary") as BadgeVariant} appearance={badgeAppearance === "dot" ? "dot" : "filled"}>{badgeText.trim()}</Badge></div> : null}
+    <div className="flex w-full flex-wrap items-center gap-2">
+      <Input size="base" className="w-60" aria-label="分类徽标文字" value={badgeText} maxLength={16} placeholder="分类徽标文字（留空则不显示）" onChange={(e) => { setBadgeText(e.target.value); dirty(name, icon, enabled, e.target.value); }} />
+      <LabeledBadgeSelect label="徽标颜色" className="w-44" value={badgeVariant} options={badgeColours} disabled={!badgeText.trim()}
+        sample={option => <BadgeSample variant={option.value || "primary"} appearance={badgeAppearance}>{option.label}</BadgeSample>}
+        onChange={(next) => { setBadgeVariant(next); dirty(name, icon, enabled, badgeText, next); }} />
+      <LabeledBadgeSelect label="徽标样式" className="w-44" value={badgeAppearance} options={badgeAppearances} disabled={!badgeText.trim()}
+        sample={option => <BadgeSample variant={badgeVariant || "primary"} appearance={option.value}>{badgeText.trim() || "示例"}</BadgeSample>}
+        onChange={(next) => { setBadgeAppearance(next); dirty(name, icon, enabled, badgeText, badgeVariant, next); }} />
+      {badgeText.trim() ? <span className="flex items-center gap-2 text-base text-kumo-subtle">前台效果 <BadgeSample variant={badgeVariant} appearance={badgeAppearance}>{badgeText.trim()}</BadgeSample></span> : null}
     </div>
     {save.error ? <Banner variant="error" title="保存失败" description={getApiMessage(save.error)} /> : null}
     {notice ? <Banner variant="default" title={notice} /> : null}
@@ -174,13 +235,13 @@ export function ProductGroups() {
   };
   const visibleRoots = (roots.data?.list ?? []).filter((root) => !search.trim() || root.name.toLowerCase().includes(search.trim().toLowerCase()) || children.some((child) => child.parentId === root.id && child.name.toLowerCase().includes(search.trim().toLowerCase())));
   return <div className="grid min-w-0 gap-4">
-    <PageHeader title="商品管理" description="选择左侧分组，在右侧编辑分组和商品。" actions={<Button icon={<PlusIcon />} onClick={() => navigate(null, "0")}>新建一级分组</Button>} />
+    <PageHeader title="商品管理" />
     {notice ? <Banner variant="alert" title={notice} /> : null}
     {operation.error ? <Banner variant="error" title="操作失败" description={getApiMessage(operation.error)} /> : null}
-    <div ref={workspace} className="min-h-0 lg:h-(--product-workspace-height)"><LayerCard className="h-full min-h-0 overflow-hidden p-0">
+    <div ref={workspace} className="min-h-0 lg:h-(--product-workspace-height)"><div className="h-full min-h-0">
       <Sidebar.Provider contained collapsible="none" mobileBreakpoint={0} className="relative flex min-h-0 w-full flex-col lg:h-full lg:flex-row">
-        <Sidebar className="h-80 min-h-0 [--sidebar-width:100%] shrink-0 lg:h-full border-b border-kumo-line lg:[--sidebar-width:16rem] lg:border-r lg:border-b-0">
-          <Sidebar.Header><Input className="w-full" aria-label="搜索分组" placeholder="搜索分组…" value={search} onChange={(e) => setSearch(e.target.value)} /></Sidebar.Header>
+        <Sidebar className="h-80 min-h-0 [--sidebar-width:100%] shrink-0 lg:h-full lg:[--sidebar-width:16rem]">
+          <Sidebar.Header><div className="flex w-full items-center gap-2"><Input className="w-full" aria-label="搜索分组" placeholder="搜索分组…" value={search} onChange={(e) => setSearch(e.target.value)} /><Button variant="secondary" shape="square" aria-label="新建一级分组" icon={<PlusIcon />} onClick={() => navigate(null, "0")} /></div></Sidebar.Header>
           <Sidebar.Content className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {roots.isLoading ? <Sidebar.Loading /> : <Sidebar.Group><Sidebar.GroupLabel>商品分组</Sidebar.GroupLabel><Sidebar.Menu>
               {visibleRoots.map((root) => {
@@ -216,7 +277,7 @@ export function ProductGroups() {
           </PageState>
         </section>
       </Sidebar.Provider>
-    </LayerCard></div>
+    </div></div>
     <DialogPresence>{moveSource ? <MoveProductsDialog source={moveSource} targets={children} onClose={() => setMoveSource(null)} /> : null}</DialogPresence>
     <DialogPresence>{deleteTarget ? <Dialog.Root open onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}><Dialog className="grid gap-4 p-8"><Dialog.Title className="text-2xl font-semibold">删除商品分组</Dialog.Title><Dialog.Description>确定删除“{deleteTarget.name}”？存在子分组或商品时不能删除。</Dialog.Description>{remove.error ? <Banner variant="error" title="删除失败" description={getApiMessage(remove.error)} /> : null}<div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setDeleteTarget(null)}>取消</Button><Button variant="destructive" loading={remove.isPending} onClick={() => remove.mutate(deleteTarget.id)}>确认删除</Button></div></Dialog></Dialog.Root> : null}</DialogPresence>
   </div>;}
