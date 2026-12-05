@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { aiApi, type AiCatalogModel } from "../../../shared/api/ai";
 import { getApiMessage } from "../../../shared/api/request";
 import { AiModelCard } from "../../../shared/components/AiModelCard";
-import { AiModelDetail } from "../../../shared/components/AiModelDetail";
+import { AiModelDrawer } from "../../../shared/components/AiModelDrawer";
 import { AiModelFilterBar, emptyAiModelFilters, type AiModelFilters } from "../../../shared/components/AiModelFilterBar";
 import {
   capabilitiesOf,
@@ -84,7 +84,7 @@ export function ModelsSection() {
           </div>
           <Text variant="secondary">共 {rows.length} 个模型。</Text>
         </PageState>
-      <AiModelDetail model={detail} onOpenChange={open => { if (!open) setDetail(null); }} />
+      <AiModelDrawer model={detail} onOpenChange={open => { if (!open) setDetail(null); }} />
     </div>
   );
 }

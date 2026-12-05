@@ -71,7 +71,7 @@ export function ModelTagPicker({
         />
       </div>
       {open ? (
-        <div className="absolute z-30 mt-1 grid w-full gap-2 rounded-lg border border-kumo-line bg-kumo-base p-3 shadow-lg">
+        <div className="absolute z-30 mt-1 grid w-full gap-2 rounded-lg bg-kumo-base p-3 shadow-lg">
           <Input aria-label="搜索模型" placeholder="搜索模型名称/ID" value={keyword} onChange={event => setKeyword(event.target.value)} />
           <div className="grid max-h-64 gap-3 overflow-y-auto">
             {groups.map(([vendor, items]) => (

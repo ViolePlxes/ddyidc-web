@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { aiAdminApi, type AiCatalogModel } from "../../../shared/api/ai";
 import { getApiMessage } from "../../../shared/api/request";
 import { AiModelCard } from "../../../shared/components/AiModelCard";
-import { AiModelDetail } from "../../../shared/components/AiModelDetail";
+import { AiModelDrawer } from "../../../shared/components/AiModelDrawer";
 import { descriptionOf, statsOf, tagsOf, vendorIcon } from "../../../shared/components/aiModelMeta";
 import { Dialog } from "../../../shared/components/Dialog";
 import { ModelTagPicker } from "../../../shared/components/ModelTagPicker";
@@ -124,7 +124,7 @@ export function ModelsSection() {
           </div>
         </Dialog>
       </Dialog.Root>
-      <AiModelDetail model={detail} onOpenChange={open => { if (!open) setDetail(null); }} />
+      <AiModelDrawer model={detail} onOpenChange={open => { if (!open) setDetail(null); }} />
     </div>
   );
 }

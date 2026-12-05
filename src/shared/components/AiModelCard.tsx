@@ -38,7 +38,7 @@ export function AiModelCard({ title, subtitle, description, tags, stats, iconSrc
         )}
         <div className="min-w-0 flex-1 overflow-hidden">
           <Text bold truncate>{title}</Text>
-          <div className="min-w-0 truncate font-mono text-base text-kumo-subtle">{subtitle}</div>
+          <div className="min-w-0 truncate font-mono text-sm text-kumo-subtle">{subtitle}</div>
         </div>
         {badge ? <div className="shrink-0">{badge}</div> : null}
       </div>
