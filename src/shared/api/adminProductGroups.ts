@@ -8,10 +8,16 @@ export interface ProductGroup {
   icon: string;
   sort: number;
   status: number;
+  badgeText?: string;
+  badgeVariant?: string;
+  badgeAppearance?: string;
   productCount: number;
 }
 
 export interface ProductGroupInput {
+  badgeText?: string;
+  badgeVariant?: string;
+  badgeAppearance?: string;
   name: string;
   parentId: string;
   icon?: string;

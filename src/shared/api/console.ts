@@ -30,6 +30,10 @@ export interface ProductGroupSummary {
   name: string;
   sort: number;
   status: number;
+  /** Kumo Badge rendered after the category name when badgeText is not empty. */
+  badgeText?: string;
+  badgeVariant?: string;
+  badgeAppearance?: string;
 }
 
 export interface ProductSpec {

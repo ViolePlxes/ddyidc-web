@@ -1,7 +1,7 @@
 import { Dialog, DialogPresence } from "../../../shared/components/Dialog";
 import { GroupProducts } from "./GroupProducts";
 import { invalidateCatalog, publishCatalogChange } from "../../../shared/utils/catalogCache";
-import { Banner, Button, Checkbox, Input, LayerCard, Select, Sidebar, Switch } from "@cloudflare/kumo";
+import { Badge, type BadgeVariant, Banner, Button, Checkbox, Input, LayerCard, Select, Sidebar, Switch } from "@cloudflare/kumo";
 import { ArrowDownIcon, ArrowUpIcon, FolderIcon, FolderPlusIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -11,6 +11,14 @@ import { getApiMessage } from "../../../shared/api/request";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { PageState } from "../../../shared/components/PageState";
 
+const badgeColorItems: Record<string, string> = {
+  "": "默认（primary）", primary: "深色 primary", secondary: "浅灰 secondary", info: "蓝 info",
+  success: "绿 success", warning: "橙 warning", error: "红 error", neutral: "中性 neutral",
+  blue: "蓝 blue", green: "绿 green", teal: "青 teal", "teal-subtle": "浅青 teal-subtle",
+  purple: "紫 purple", orange: "橙 orange", red: "红 red", outline: "描边 outline", beta: "虚线 beta",
+};
+const badgeAppearanceItems: Record<string, string> = { "": "填充 filled", filled: "填充 filled", dot: "圆点 dot" };
+
 function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, onCancel }: {
   group?: ProductGroup; parentId: string; onSaved: (id: string) => void;
   onDirtyChange: (dirty: boolean) => void; onBusyChange: (busy: boolean) => void; onCancel: () => void;
@@ -18,15 +26,24 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
   const client = useQueryClient();
   const [name, setName] = useState(group?.name ?? "");
   const [icon, setIcon] = useState(group?.icon ?? "");
+  const [badgeText, setBadgeText] = useState(group?.badgeText ?? "");
+  const [badgeVariant, setBadgeVariant] = useState(group?.badgeVariant ?? "");
+  const [badgeAppearance, setBadgeAppearance] = useState(group?.badgeAppearance ?? "");
   const [enabled, setEnabled] = useState((group?.status ?? 1) === 1);
   const [notice, setNotice] = useState("");
-  const dirty = (nextName: string, nextIcon: string, nextEnabled: boolean) => {
+  const dirty = (nextName: string, nextIcon: string, nextEnabled: boolean, nextBadgeText = badgeText, nextBadgeVariant = badgeVariant, nextBadgeAppearance = badgeAppearance) => {
     setNotice("");
-    onDirtyChange(nextName !== (group?.name ?? "") || nextIcon !== (group?.icon ?? "") || nextEnabled !== ((group?.status ?? 1) === 1));
+    onDirtyChange(
+      nextName !== (group?.name ?? "") || nextIcon !== (group?.icon ?? "") || nextEnabled !== ((group?.status ?? 1) === 1) ||
+      nextBadgeText !== (group?.badgeText ?? "") || nextBadgeVariant !== (group?.badgeVariant ?? "") || nextBadgeAppearance !== (group?.badgeAppearance ?? ""),
+    );
   };
   const save = useMutation({
     mutationFn: async () => {
-      const input: ProductGroupInput = { name: name.trim(), icon: icon.trim(), parentId, status: enabled ? 1 : 0 };
+      const input: ProductGroupInput = {
+        name: name.trim(), icon: icon.trim(), parentId, status: enabled ? 1 : 0,
+        badgeText: badgeText.trim(), badgeVariant: badgeText.trim() ? badgeVariant : "", badgeAppearance: badgeText.trim() ? badgeAppearance : "",
+      };
       if (group) { await adminProductGroupsApi.update(group.id, input); return group.id; }
       return (await adminProductGroupsApi.create(input)).id;
     },
@@ -43,6 +60,12 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
       <Input label="图标标识" value={icon} maxLength={255} placeholder="留空使用默认图标" onChange={(e) => { setIcon(e.target.value); dirty(name, e.target.value, enabled); }} />
     </div>
     <Switch label="显示此分组" checked={enabled} disabled={save.isPending} onCheckedChange={(value) => { setEnabled(value); dirty(name, icon, value); }} />
+    <div className="grid gap-4 rounded-lg border border-kumo-hairline p-4 sm:grid-cols-3">
+      <Input label="分类徽标文字" value={badgeText} maxLength={16} placeholder="留空则不显示徽标" onChange={(e) => { setBadgeText(e.target.value); dirty(name, icon, enabled, e.target.value); }} />
+      <Select label="徽标颜色" value={badgeVariant} disabled={!badgeText.trim()} items={badgeColorItems} onValueChange={(value) => { const next = value ?? ""; setBadgeVariant(next); dirty(name, icon, enabled, badgeText, next); }} />
+      <Select label="徽标样式" value={badgeAppearance} disabled={!badgeText.trim()} items={badgeAppearanceItems} onValueChange={(value) => { const next = value ?? ""; setBadgeAppearance(next); dirty(name, icon, enabled, badgeText, badgeVariant, next); }} />
+      {badgeText.trim() ? <div className="flex items-center gap-2 text-sm text-kumo-subtle">预览 <Badge variant={(badgeVariant || "primary") as BadgeVariant} appearance={badgeAppearance === "dot" ? "dot" : "filled"}>{badgeText.trim()}</Badge></div> : null}
+    </div>
     {save.error ? <Banner variant="error" title="保存失败" description={getApiMessage(save.error)} /> : null}
     {notice ? <Banner variant="default" title={notice} /> : null}
     <div className="flex gap-2"><Button loading={save.isPending} disabled={!name.trim()} onClick={() => save.mutate()}>保存分组</Button><Button variant="secondary" disabled={save.isPending} onClick={onCancel}>取消修改</Button></div>

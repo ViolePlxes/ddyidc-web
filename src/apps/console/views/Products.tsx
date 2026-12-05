@@ -1,6 +1,6 @@
 import { Pagination } from "../../../shared/components/Pagination";
 import { Badge } from "../../../shared/components/Badge";
-import { Banner, Button, InputGroup, LayerCard, Radio, Select } from "@cloudflare/kumo";
+import { Badge as KumoBadge, type BadgeVariant, Banner, Button, InputGroup, LayerCard, Radio, Select } from "@cloudflare/kumo";
 
 import { ArrowRightIcon, MinusIcon, PackageIcon, PlusIcon, ShoppingCartIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -52,15 +52,27 @@ export function buildPrimaryGroups(products: ProductSummary[], groups: ProductGr
   return result;
 }
 
-export function ProductCategories({ primaryGroups, selectedGroup, children, secondary, loading, onPrimaryChange, onSecondaryChange }: {
- primaryGroups: Map<string,string>; selectedGroup: string; children: ProductGroupSummary[]; secondary?: ProductGroupSummary; loading: boolean; onPrimaryChange: (value:string)=>void; onSecondaryChange:(value:string)=>void;
+// The admin sets a Kumo Badge per category; an empty text renders nothing.
+export function categoryLabel(name: string, group?: ProductGroupSummary) {
+  const text = group?.badgeText?.trim();
+  if (!text) return name;
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      {name}
+      <KumoBadge variant={(group?.badgeVariant || "primary") as BadgeVariant} appearance={group?.badgeAppearance === "dot" ? "dot" : "filled"}>{text}</KumoBadge>
+    </span>
+  );
+}
+
+export function ProductCategories({ primaryGroups, primaryGroupBadges, selectedGroup, children, secondary, loading, onPrimaryChange, onSecondaryChange }: {
+  primaryGroups: Map<string,string>; primaryGroupBadges?: Map<string,ProductGroupSummary>; selectedGroup: string; children: ProductGroupSummary[]; secondary?: ProductGroupSummary; loading: boolean; onPrimaryChange: (value:string)=>void; onSecondaryChange:(value:string)=>void;
 }) {
  // One control for both breakpoints: Kumo's own horizontal overflow (scroll
  // buttons + drag on desktop, native touch scroll on phones). The wrapper only
  // constrains width so Kumo can detect the overflow.
  const rows = [
-  { key: "primary", label: "一级分类", value: selectedGroup, onChange: onPrimaryChange, tabs: Array.from(primaryGroups, ([value, label]) => ({ value, label })) },
-  { key: "secondary", label: "二级分类", value: secondary?.id ?? "", onChange: onSecondaryChange, tabs: children.map((group) => ({ value: group.id, label: group.name })) },
+  { key: "primary", label: "一级分类", value: selectedGroup, onChange: onPrimaryChange, tabs: Array.from(primaryGroups, ([value, label]) => ({ value, label: categoryLabel(label, primaryGroupBadges?.get(value)) })) },
+  { key: "secondary", label: "二级分类", value: secondary?.id ?? "", onChange: onSecondaryChange, tabs: children.map((group) => ({ value: group.id, label: categoryLabel(group.name, group) })) },
  ];
  return (<LayerCard className="grid min-w-0 gap-3 px-4 py-3" aria-label="产品分类">
   {rows.map((row) => (
@@ -167,6 +179,11 @@ export function IntegratedProductCatalog() {
   const specHost = useRef<HTMLDivElement>(null);
   // The page fills the pane, its content scrolls above the fixed checkout bar.
   const primaryGroups = useMemo(() => buildPrimaryGroups(products, groups), [groups, products]);
+  const primaryGroupBadges = useMemo(() => {
+    const map = new Map<string, ProductGroupSummary>();
+    for (const group of groups) if (group.parentId === "0") map.set(group.id, group);
+    return map;
+  }, [groups]);
   const selectedGroup = primaryGroups.has(selectedGroupId) ? selectedGroupId : (primaryGroups.keys().next().value ?? "all");
   const children = secondaryGroups(groups, selectedGroup);
   const secondary = children.find((group) => group.id === selectedSecondaryId) ?? children[0];
@@ -260,7 +277,7 @@ export function IntegratedProductCatalog() {
             </div>
           </div>
           <div className={`mx-auto flex w-full ${catalogContentWidth} min-w-0 flex-col gap-5 pt-5 pb-6`}>
-            <ProductCategories primaryGroups={primaryGroups} selectedGroup={selectedGroup} children={children} secondary={secondary} loading={productsQuery.isLoading}
+            <ProductCategories primaryGroups={primaryGroups} primaryGroupBadges={primaryGroupBadges} selectedGroup={selectedGroup} children={children} secondary={secondary} loading={productsQuery.isLoading}
               onPrimaryChange={selectPrimary}
               onSecondaryChange={selectSecondary} />
 
