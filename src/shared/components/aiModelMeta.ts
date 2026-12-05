@@ -57,7 +57,7 @@ export function descriptionOf(model: AiCatalogModel): string {
   const vendor = vendorOf(model.modelId);
   const kind = applicationOf(model.application);
   const status = model.trial ? "当前为试用额度，额度耗尽前可直接调用。" : "正式计费模型。";
-  return `${vendor} 提供的${kind}模型，通过网宿边缘 AI 网关以 OpenAI 兼容接口调用。${status}`;
+  return `${vendor} 提供的${kind}模型，通过平台边缘 AI 网关以 OpenAI 兼容接口调用。${status}`;
 }
 
 export function tagsOf(model: AiCatalogModel, mappedName?: string): string[] {

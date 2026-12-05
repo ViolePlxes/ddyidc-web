@@ -209,7 +209,7 @@ function PlansCard() {
 function ExamplesCard() {
   const settings = useQuery({ queryKey: ["admin", "ai", "settings"], queryFn: aiAdminApi.settings });
   const [protocol, setProtocol] = useState("openai");
-  const base = settings.data?.inferBaseUrl || "https://api.edgecloudapp.com/v2/llm";
+  const base = settings.data?.inferBaseUrl || "https://your-gateway.example.com/v2/llm";
   const examples: Record<string, string> = {
     openai: `curl -X POST "${base}/openai/chat/completions" \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer \${AIGATEWAY_TOKEN}" \\\n  -d '{"model":"\${MODEL_ID}","messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"Hello!"}]}'`,
     compat: `curl -X POST "${base}/chat/completions" \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer \${AIGATEWAY_TOKEN}" \\\n  -d '{"model":"\${MODEL_ID}","messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"Hello!"}]}'`,

@@ -29,7 +29,7 @@ export function AiAdmin() {
     ?? "dashboard";
   return (
     <div className="grid gap-6">
-      <PageHeader title="边缘 AI 管理" description="网宿边缘 AI 网关的模型、令牌、配置、用量与请求日志。" />
+      <PageHeader title="边缘 AI 管理" description="平台边缘 AI 网关的模型、令牌、配置、用量与请求日志。" />
       {current === "models" ? <ModelsSection /> : null}
       {current === "tokens" ? <TokensSection /> : null}
       {current === "config" ? <ConfigSection /> : null}
