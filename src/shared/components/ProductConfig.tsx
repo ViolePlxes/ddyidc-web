@@ -552,11 +552,15 @@ const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey ||
   const displayMonthly = stale ? lastAmounts.current.monthly : monthlyEquivalent;
   const displayRenewal = stale ? lastAmounts.current.renewal : nextRenewal;
   const displayUnit = stale ? lastAmounts.current.unit : unitPrice;
-  // A quote is requested for visitors too; the reference price only covers the moment when
-  // the live number cannot be shown (quote failed, expired, or not requested yet).
+  // A quote is requested for visitors too. The list price is only a fallback for the case
+  // where there is nothing better to show — no quote yet and no confirmed amounts from the
+  // previous configuration. While a new quote is in flight the confirmed amounts stay on
+  // screen, so switching a configuration never flashes "¥xx 起" on the way to the real price.
+  const hasConfirmedAmount = lastAmounts.current.total > 0;
   const quoteUnavailable = dynamicPricing && !liveQuote;
-  const referencePrice = needSignIn && quoteUnavailable ? `¥${product.price.toFixed(2)} 起` : undefined;
-  const referenceHint = needSignIn && quoteUnavailable ? "登录后显示实时报价" : undefined;
+  const showListPrice = needSignIn && quoteUnavailable && !hasConfirmedAmount;
+  const referencePrice = showListPrice ? `¥${product.price.toFixed(2)} 起` : undefined;
+  const referenceHint = showListPrice ? "登录后显示实时报价" : undefined;
   // The bar must say why it is blocked; the dialog keeps the detailed banners.
   // A quote refresh is not a block: it shows the Kumo Loader next to the amount
   // instead of a message that appears and disappears on every tweak.
