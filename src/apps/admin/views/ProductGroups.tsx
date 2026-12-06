@@ -8,12 +8,17 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { adminProductGroupsApi, type ProductGroup, type ProductGroupInput } from "../../../shared/api/adminProductGroups";
 import { adminProductsApi } from "../../../shared/api/adminProducts";
 import { getApiMessage } from "../../../shared/api/request";
-import { PageHeader } from "../../../shared/components/PageHeader";
 import { PageState } from "../../../shared/components/PageState";
 
 // Badge pickers follow the model-marketplace filter bar: the label stays fixed on the left
 // and the current value follows it. Options render the real Kumo badge so the colour and the
 // appearance can be chosen by eye instead of by name.
+/** Whether a category is shown on the ordering page, as a Kumo badge. */
+function VisibilityBadge({ status }: { status: number }) {
+  const shown = status === 1;
+  return <Badge variant={shown ? "success" : "neutral"}>{shown ? "显示" : "隐藏"}</Badge>;
+}
+
 function BadgeSample({ variant, appearance, children }: { variant: string; appearance: string; children: React.ReactNode }) {
   return <Badge variant={(variant || "primary") as BadgeVariant} appearance={appearance === "dot" ? "dot" : "filled"}>{children}</Badge>;
 }
@@ -234,11 +239,10 @@ export function ProductGroups() {
     });
   };
   const visibleRoots = (roots.data?.list ?? []).filter((root) => !search.trim() || root.name.toLowerCase().includes(search.trim().toLowerCase()) || children.some((child) => child.parentId === root.id && child.name.toLowerCase().includes(search.trim().toLowerCase())));
-  return <div className="grid min-w-0 gap-4">
-    <PageHeader title="商品管理" />
+  return <div className="grid min-w-0 gap-1">
     {notice ? <Banner variant="alert" title={notice} /> : null}
     {operation.error ? <Banner variant="error" title="操作失败" description={getApiMessage(operation.error)} /> : null}
-    <div ref={workspace} className="min-h-0 lg:h-(--product-workspace-height)"><div className="h-full min-h-0">
+    <div ref={workspace} className="min-h-0 lg:h-(--product-workspace-height)"><div className="flex h-full min-h-0 flex-col">
       <Sidebar.Provider contained collapsible="none" mobileBreakpoint={0} className="relative flex min-h-0 w-full flex-col lg:h-full lg:flex-row">
         <Sidebar className="h-80 min-h-0 [--sidebar-width:100%] shrink-0 lg:h-full lg:[--sidebar-width:16rem]">
           <Sidebar.Header><div className="flex w-full items-center gap-2"><Input className="w-full" aria-label="搜索分组" placeholder="搜索分组…" value={search} onChange={(e) => setSearch(e.target.value)} /><Button variant="secondary" shape="square" aria-label="新建一级分组" icon={<PlusIcon />} onClick={() => navigate(null, "0")} /></div></Sidebar.Header>
@@ -248,9 +252,9 @@ export function ProductGroups() {
                 const rootMatches = root.name.toLowerCase().includes(search.trim().toLowerCase());
                 const rows = children.filter((child) => child.parentId === root.id && (!search.trim() || rootMatches || child.name.toLowerCase().includes(search.trim().toLowerCase())));
                 return <Sidebar.MenuItem key={root.id}><Sidebar.Collapsible open={Boolean(search.trim()) || expanded.has(root.id)} onOpenChange={(open) => setExpanded((old) => { const next = new Set(old); if (open) next.add(root.id); else next.delete(root.id); return next; })}>
-                  <Sidebar.CollapsibleTrigger render={<Sidebar.MenuButton icon={FolderIcon} active={!creating && selected?.id === root.id} onClick={() => navigate(root.id)}><span className="min-w-0 flex-1 truncate">{root.name}</span><Sidebar.MenuChevron /></Sidebar.MenuButton>} />
+                  <Sidebar.CollapsibleTrigger render={<Sidebar.MenuButton icon={FolderIcon} active={!creating && selected?.id === root.id} onClick={() => navigate(root.id)}><span className="min-w-0 flex-1 truncate">{root.name}</span><VisibilityBadge status={root.status} /><Sidebar.MenuChevron /></Sidebar.MenuButton>} />
                   <Sidebar.CollapsibleContent><Sidebar.MenuSub>
-                    {rows.map((child) => <Sidebar.MenuSubButton key={child.id} className="pl-6" active={!creating && selected?.id === child.id} onClick={() => navigate(child.id)}><FolderIcon className="size-4 shrink-0 text-kumo-subtle" /><span className="min-w-0 flex-1 truncate">{child.name}</span><span className="text-base text-kumo-subtle">{child.productCount}</span></Sidebar.MenuSubButton>)}
+                    {rows.map((child) => <Sidebar.MenuSubButton key={child.id} className="pl-6" active={!creating && selected?.id === child.id} onClick={() => navigate(child.id)}><FolderIcon className="size-4 shrink-0 text-kumo-subtle" /><span className="min-w-0 flex-1 truncate">{child.name}</span><VisibilityBadge status={child.status} /><span className="text-base text-kumo-subtle">{child.productCount}</span></Sidebar.MenuSubButton>)}
                     {childrenQueries[(roots.data?.list ?? []).findIndex((g) => g.id === root.id)]?.isLoading ? <li className="p-2 text-base text-kumo-subtle">加载中…</li> : null}
                   </Sidebar.MenuSub></Sidebar.CollapsibleContent>
                 </Sidebar.Collapsible></Sidebar.MenuItem>;
