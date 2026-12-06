@@ -725,13 +725,13 @@ const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey ||
           <strong className="text-2xl font-semibold leading-none text-kumo-danger">{referencePrice ?? (quoteBlocked && !stale ? "—" : `¥${displayTotal.toFixed(2)}`)}</strong>
           <span className="grid size-4 shrink-0 place-items-center">{updating ? <Loader size="sm" aria-label="正在获取最新报价" /> : null}</span>
           {needSignIn ? null : <span className="hidden whitespace-nowrap text-sm text-kumo-subtle 2xl:inline">折合 {quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`}/月</span>}
+          {barBlockedReason ? <span className="min-w-0 truncate text-sm text-kumo-danger" title={barBlockedReason}>{barBlockedReason}</span> : null}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {detailPresentation === "popover" ? <Button variant="secondary" shape="square" className="size-9" icon={<ShoppingCartIcon />} aria-label="加入购物车" disabled={purchaseDisabled} onClick={addToCart} /> : null}
           <Button variant="primary" className="min-h-11 whitespace-nowrap px-6 text-base" disabled={purchaseDisabled} onClick={buyNow}>立即购买</Button>
         </div>
       </div>
-      {barBlockedReason ? <p className="truncate text-sm text-kumo-danger" title={barBlockedReason}>{barBlockedReason}</p> : null}
     </div>
   );
   // Keep the hosting page's snapshot in sync with the committed bar; it renders
