@@ -483,7 +483,7 @@ export function ProductConfig({
   const [settledQuoteKey,setSettledQuoteKey] = useState(quoteKey);
   const [quoteExpired,setQuoteExpired] = useState(false);
   useEffect(()=>{const timer=window.setTimeout(()=>setSettledQuoteKey(quoteKey),300);return ()=>window.clearTimeout(timer);},[quoteKey]);
-  const quoteQuery=useQuery({queryKey:["product-quote",settledQuoteKey],queryFn:({signal})=>consoleApi.productQuote(JSON.parse(settledQuoteKey),signal),enabled:Boolean(sessionUser)&&dynamicPricing&&!customFieldsMissing&&Boolean(orderPage)&&settledQuoteKey===quoteKey,retry:false,staleTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false});
+  const quoteQuery=useQuery({queryKey:["product-quote",settledQuoteKey],queryFn:({signal})=>consoleApi.productQuote(JSON.parse(settledQuoteKey),signal),enabled:dynamicPricing&&!customFieldsMissing&&Boolean(orderPage)&&settledQuoteKey===quoteKey,retry:false,staleTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false});
   useEffect(()=>{setQuoteExpired(false);if(!quoteQuery.data)return;const timer=window.setTimeout(()=>setQuoteExpired(true),Math.max(0,quoteQuery.data.expiresAt*1000-Date.now()));return ()=>window.clearTimeout(timer);},[quoteQuery.data]);
   const liveQuote=settledQuoteKey===quoteKey&&!quoteExpired&&!quoteQuery.isFetching&&!quoteQuery.error?quoteQuery.data:undefined;
   const invalidCycle=!((selectedCycle?.billingcycle??cycle) in cycleMonths);
@@ -538,7 +538,7 @@ export function ProductConfig({
   const buyNow = () => needSignIn ? window.location.assign(signInHref) : void certification.run(() => { saveOrderDraft(draft()); clearOrderPrefill(product.id); if (window.location.pathname.startsWith("/console")) navigate("/order/confirm", { viewTransition: true }); else window.location.assign("/order/confirm"); });
   // A disabled query is pending forever: an anonymous visitor has no quote request at all,
 // so the price must not carry a spinner while they are only browsing.
-const quoteActive = dynamicPricing && Boolean(sessionUser) && !customFieldsMissing;
+const quoteActive = dynamicPricing && !customFieldsMissing;
 const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey || quoteQuery.isFetching || quoteQuery.isLoading));
   // While a new quote is in flight `liveQuote` is dropped, so keep the last
   // confirmed amounts on screen and mark the refresh with a Loader instead of
@@ -552,14 +552,15 @@ const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey ||
   const displayMonthly = stale ? lastAmounts.current.monthly : monthlyEquivalent;
   const displayRenewal = stale ? lastAmounts.current.renewal : nextRenewal;
   const displayUnit = stale ? lastAmounts.current.unit : unitPrice;
-  // Without a session there is no supplier quote; the reference price keeps the panel
-  // readable and the label says where the live number comes from.
-  const referencePrice = needSignIn ? `¥${product.price.toFixed(2)} 起` : undefined;
-  const referenceHint = needSignIn ? "登录后显示实时报价" : undefined;
+  // A quote is requested for visitors too; the reference price only covers the moment when
+  // the live number cannot be shown (quote failed, expired, or not requested yet).
+  const quoteUnavailable = dynamicPricing && !liveQuote;
+  const referencePrice = needSignIn && quoteUnavailable ? `¥${product.price.toFixed(2)} 起` : undefined;
+  const referenceHint = needSignIn && quoteUnavailable ? "登录后显示实时报价" : undefined;
   // The bar must say why it is blocked; the dialog keeps the detailed banners.
   // A quote refresh is not a block: it shows the Kumo Loader next to the amount
   // instead of a message that appears and disappears on every tweak.
-  const barBlockedReason = needSignIn ? "登录后即可下单，实时报价在登录后显示" : billLoading ? "正在加载配置"
+  const barBlockedReason = needSignIn ? "登录后即可下单" : billLoading ? "正在加载配置"
     : product.readOnly ? "当前仅开放规格查询，暂不可购买"
     : outOfStock ? "所选规格库存不足，暂不可购买"
     : specsUnavailable ? "规格信息暂不可用"
@@ -618,8 +619,8 @@ const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey ||
         {selectedOptions.map((item) => <span key={`${item.id}-${item.field}`}>{item.displayName}：{withoutZeroPrice(item.displayValue)}</span>)}
         <span>购买周期：{selectedCycle?.label || cycleLabels[cycle] || cycle}</span>
         {detailPresentation === "dialog" ? <span>购买数量：{quantity} 台</span> : null}
-        {needSignIn ? null : <span>折合月费：{quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`} / 月</span>}
-        {needSignIn ? null : <span>下次续费：{quoteBlocked && !stale ? "—" : `¥${displayRenewal.toFixed(2)}`}</span>}
+        <span>折合月费：{quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`} / 月</span>
+        <span>下次续费：{quoteBlocked && !stale ? "—" : `¥${displayRenewal.toFixed(2)}`}</span>
       </div>
       {dynamicPricing && invalidCycle ? <Banner variant="error" title="此计费模式暂不可用" description="请选择已支持的计费周期，或联系管理员。"/> : null}
       {dynamicPricing && quoteQuery.error ? <Banner variant="error" title="报价未完成" description={getApiMessage(quoteQuery.error)} /> : null}
@@ -724,7 +725,7 @@ const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey ||
           <span className="hidden whitespace-nowrap text-sm text-kumo-subtle xl:inline">配置费用</span>
           <strong className="text-2xl font-semibold leading-none text-kumo-danger">{referencePrice ?? (quoteBlocked && !stale ? "—" : `¥${displayTotal.toFixed(2)}`)}</strong>
           <span className="grid size-4 shrink-0 place-items-center">{updating ? <Loader size="sm" aria-label="正在获取最新报价" /> : null}</span>
-          {needSignIn ? null : <span className="hidden whitespace-nowrap text-sm text-kumo-subtle 2xl:inline">折合 {quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`}/月</span>}
+          <span className="hidden whitespace-nowrap text-sm text-kumo-subtle 2xl:inline">折合 {quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`}/月</span>
           {barBlockedReason ? <span className="min-w-0 truncate text-sm text-kumo-danger" title={barBlockedReason}>{barBlockedReason}</span> : null}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
