@@ -536,7 +536,10 @@ export function ProductConfig({
   const purchaseDisabled = product.readOnly || outOfStock || specsUnavailable || (!needSignIn && (billLoading || quoteBlocked || certification.busy || passwordIssues.length > 0));
   const addToCart = () => needSignIn ? window.location.assign(signInHref) : void certification.run(() => addCart(draft()));
   const buyNow = () => needSignIn ? window.location.assign(signInHref) : void certification.run(() => { saveOrderDraft(draft()); clearOrderPrefill(product.id); if (window.location.pathname.startsWith("/console")) navigate("/order/confirm", { viewTransition: true }); else window.location.assign("/order/confirm"); });
-  const updating = billLoading || (dynamicPricing && !customFieldsMissing && (settledQuoteKey !== quoteKey || quoteQuery.isFetching || quoteQuery.isPending));
+  // A disabled query is pending forever: an anonymous visitor has no quote request at all,
+// so the price must not carry a spinner while they are only browsing.
+const quoteActive = dynamicPricing && Boolean(sessionUser) && !customFieldsMissing;
+const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey || quoteQuery.isFetching || quoteQuery.isLoading));
   // While a new quote is in flight `liveQuote` is dropped, so keep the last
   // confirmed amounts on screen and mark the refresh with a Loader instead of
   // flashing "—" (or ¥0.00) on every configuration change. The page shares the
