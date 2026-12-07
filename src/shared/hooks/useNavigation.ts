@@ -63,7 +63,7 @@ export function useNavigation(scope: NavigationScope, available: NavigationGroup
  if(statisticsItem&&!groups.some(group=>group.items.some(item=>item.href===statisticsHref))){const cdnGroup=groups.find(group=>group.items.some(item=>plugin(item.href)==="cdnsell"));if(cdnGroup)cdnGroup.items.push(statisticsItem)}
  for(const group of groups)for(const item of group.items)if(item.href===statisticsHref){item.children=Object.entries({bandwidth:"带宽数据统计",traffic:"流量数据统计",requests:"访问数据统计",hit:"命中率统计",status:"状态码统计",distribution:"数据分布统计",uv:"独立IP数据统计",live:"直播数据统计",comparison:"带宽环比"}).map(([kind,label])=>({label,href:statisticsHref+"/"+kind,icon:item.icon}))}
  if(statisticsItem){const base=scope==="admin"?adminPath("/admin/cdnsell"):"/console/cdnsell";const group=groups.find(group=>group.items.some(item=>plugin(item.href)==="cdnsell"));if(group){group.items=group.items.filter(item=>![base+"/certs",base+"/ipcheck",base+"/tools"].includes(item.href));group.items.push({label:"高级工具",href:base+"/tools",icon:statisticsItem.icon,children:Object.entries({certificates:"证书管理",csr:"CSR证书管理","auto-refresh":"CDN自动刷新",ipcheck:"IP检测"}).map(([key,label])=>({label,href:base+"/tools/"+key,icon:statisticsItem.icon}))})}}
- const adminGroups = scope === "admin" ? mergeProductNavigation(groups) : groups;
+ const adminGroups = scope === "admin" ? withRemovableAdminEntries(mergeProductNavigation(groups)) : groups;
  if (scope === 'admin' && query.isSuccess) {
   const content = availableItems.find(item => item.href === adminPath('/admin/content/site'));
   if (content) {
@@ -90,3 +90,23 @@ function mergeProductNavigation(groups: NavigationGroup[]): NavigationGroup[] {
   return [{ ...item, label: "商品管理", href: adminPath("/admin/products") }];
  }) })).filter(group => group.items.length > 0);
 }
+
+
+// === 可拆卸：模块自带的导航项（财务对账 / 机型分类）===
+// 后台导航保存在数据库（导航设置），新模块入口不会自动出现。这里在渲染层补上缺失项，
+// 不改数据库记录；管理员自定义过导航后仍以数据库为准。卸载：删除本函数与上面的调用。
+function withRemovableAdminEntries(groups: NavigationGroup[]): NavigationGroup[] {
+  const entries = [
+    { label: "财务对账", href: adminPath("/admin/finance/reconcile"), icon: navigationIcon("receipt") },
+    { label: "机型分类", href: adminPath("/admin/model-categories"), icon: navigationIcon("package") },
+  ];
+  const present = new Set(groups.flatMap((group) => group.items.map((item) => item.href)));
+  const missing = entries.filter((entry) => !present.has(entry.href));
+  if (missing.length === 0) return groups;
+  const anchor = groups.find((group) => group.items.some((item) => item.href === adminPath("/admin/orders"))) ?? groups[0];
+  if (!anchor) return groups;
+  return groups.map((group) => group === anchor
+    ? { ...group, items: [...group.items, ...missing] }
+    : group);
+}
+// === 可拆卸：模块自带的导航项 END ===
