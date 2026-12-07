@@ -113,6 +113,10 @@ export const adminRouteMetadata: [string, string][] = [
     "待办事项"
   ],
   [
+    "/finance/reconcile",
+    "财务对账"
+  ],
+  [
     "/navigation",
     "导航设置"
   ],
