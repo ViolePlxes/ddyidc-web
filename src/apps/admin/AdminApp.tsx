@@ -28,6 +28,7 @@ import {
 import { lazy } from "react";
 const PortalContent = lazy(() => import('./views/PortalContent').then(module => ({ default: module.PortalContent })));
 const AdminBackups = lazy(() => routeModules.adminBackups().then(module => ({ default: module.AdminBackups })));
+const AdminFinanceReconcile = lazy(() => import("./views/FinanceReconcile").then(module => ({ default: module.AdminFinanceReconcile })));
 const SocialLoginSettings = lazy(() => import("./views/SocialLogin").then(module => ({ default: module.SocialLoginSettings })));
 const VideoBindings = lazy(() => import("../../shared/components/VideoBindings").then(module => ({ default: module.VideoBindings })));
 const TransfersPage = lazy(() => import("../../shared/components/TransfersPage").then(module => ({ default: module.TransfersPage })));
@@ -237,6 +238,7 @@ const adminGroups: NavigationGroup[] = [
     items: [
       { label: "控制台", href: adminPath('/admin'), icon: HouseIcon },
       { label: "订单管理", href: adminPath('/admin/orders'), icon: ReceiptIcon },
+        { label: "财务对账", href: adminPath('/admin/finance/reconcile'), icon: ReceiptIcon },
       { label: "客户管理", href: adminPath('/admin/customers'), icon: UsersIcon },
       { label: "产品列表", href: adminPath('/admin/instances'), icon: PackageIcon },
       { label: "续费报价核查", href: adminPath('/admin/instances/renewal-quote-audit'), icon: PackageIcon },
@@ -519,6 +521,7 @@ export function AdminApp() {
             <Route path={adminPath('/admin/backups')} element={<LazyRoute><AdminBackups /></LazyRoute>} />
             <Route path={adminPath('/admin/notification-tasks')} element={<LazyRoute><NotificationTasks /></LazyRoute>} />
             <Route path={adminPath('/admin/todos/:kind?')} element={<LazyRoute><AdminTodos /></LazyRoute>} />
+            <Route path={adminPath('/admin/finance/reconcile')} element={<LazyRoute><AdminFinanceReconcile /></LazyRoute>} />
             <Route path={adminPath('/admin/navigation')} element={<LazyRoute><Navigation /></LazyRoute>} />
             <Route path={adminPath('/admin/social-login')} element={<LazyRoute><SocialLoginSettings /></LazyRoute>} />
             <Route
