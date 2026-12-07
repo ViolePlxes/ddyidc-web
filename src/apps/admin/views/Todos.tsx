@@ -67,6 +67,7 @@ function manualKindBadge(kind?: string): "warning" | "error" | "neutral" | "info
   switch (kind) {
     case "upgrade":
     case "renewal": return "warning";
+    case "renewal_cancelled": return "warning";
     case "delivery":
     case "order":
     case "event": return "error";
