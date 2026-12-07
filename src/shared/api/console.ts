@@ -59,6 +59,12 @@ export interface ProductSpec {
 }
 
 export interface ConfigOptionValue {
+  // 可拆卸：机型分类展示层（后端 internal/product/modelcategory）。为空时与旧数据完全一致。
+  groupName?: string;
+  groupDescription?: string;
+  badgeText?: string;
+  badgeVariant?: string;
+  groupSort?: number;
   children?: ConfigOptionValue[];
   priceKnown?: boolean;
   id: string;

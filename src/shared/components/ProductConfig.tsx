@@ -1,7 +1,7 @@
 import { ConfigurableTable } from "./ConfigurableTable";
 import { catalogCell, catalogTableColumns } from "./catalogSpecTable";
 import { useCertificationGate } from "./CertificationGate";
-import { Banner, Button, Checkbox, InputGroup, LayerCard, Loader, Popover, Radio, Select } from "@cloudflare/kumo";
+import { Badge, Banner, Button, Checkbox, InputGroup, LayerCard, Loader, Popover, Radio, Select } from "@cloudflare/kumo";
 import { CaretDownIcon, CaretUpIcon, LinuxLogoIcon, MinusIcon, PlusIcon, ShoppingCartIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -162,6 +162,18 @@ function optionTitle(field: string, fallback: string) {
   return labels[field] ?? fallback;
 }
 
+// === 可拆卸：机型分类展示层 BEGIN（对应后端 internal/product/modelcategory）===
+// 仅当选项值带 groupName/badgeText 时才改变标签，其他供应商的数据没有这些字段，渲染结果不变。
+// 关闭：后端设置 DDYIDC_CPU_MODEL_CATEGORY=off（前端无需改动，数据为空即不生效）。
+function modelCategoryLabel(choice: ConfigOption["options"][number], text: string) {
+  if (!choice?.groupName && !choice?.badgeText) return text;
+  return <span className="inline-flex items-center gap-1">{text}
+    {choice.badgeText ? <Badge variant={(choice.badgeVariant || "error") as "error"}>{choice.badgeText}</Badge> : null}
+    {choice.groupName ? <span className="text-kumo-subtle">· {choice.groupName}</span> : null}
+  </span>;
+}
+// === 可拆卸：机型分类展示层 END ===
+
 export function ProductOptionControl({
   option,
   value,
@@ -186,8 +198,18 @@ export function ProductOptionControl({
         const quantity = Number((option.min + (page * pageSize + index) * (option.step || 1)).toFixed(8));
         return { value: String(quantity), label: `${quantity} ${option.unit || ""}`.trim(), disabled };
       })
-      : option.options.map((choice) => ({ value: choice.id, label: choiceLabel(choice), disabled }));
+      : option.options.map((choice) => ({
+        value: choice.id,
+        // 可拆卸：机型分类标签（无分类数据时与 choiceLabel 完全一致）
+        label: modelCategoryLabel(choice, choiceLabel(choice)),
+        disabled,
+      }));
     return <div className="grid min-w-0 gap-2">
+      {/* 可拆卸：机型分类描述（选中项带 groupDescription 时才出现）*/}
+      {(() => {
+        const current = option.options.find((choice) => choice.id === value);
+        return current?.groupDescription ? <p className="text-sm text-kumo-subtle">{current.groupDescription}</p> : null;
+      })()}
       {tabs.length <= 6
         ? <div className="min-w-0 overflow-x-auto p-1"><Radio.Group appearance="segmented" aria-label={option.name} value={value} onValueChange={onChange} disabled={disabled}>{tabs.map(choice => <Radio.Item key={choice.value} value={choice.value} label={choice.label} disabled={choice.disabled} />)}</Radio.Group></div>
         : <Tabs aria-label={option.name} variant="segmented" value={value} onValueChange={onChange} tabs={tabs} />}
