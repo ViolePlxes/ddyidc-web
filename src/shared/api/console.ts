@@ -46,6 +46,13 @@ export interface ProductSpec {
   memory: string;
   osFamily?: string;
   processorModel: string;
+  /** 机型 ID（package_key 前缀），机型筛选的稳定键。 */
+  modelId?: number;
+  /** 后台「机型分类」的名称/描述/角标；改文案不影响筛选。 */
+  modelLabel?: string;
+  modelDescription?: string;
+  modelBadgeText?: string;
+  modelBadgeVariant?: string;
   processorFrequency: string;
   defense: string;
   upstreamBandwidth: string;

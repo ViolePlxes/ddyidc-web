@@ -227,13 +227,16 @@ export function IntegratedProductCatalog() {
   const [cpuFilter, setCpuFilter] = useState("all");
   const [memoryFilter, setMemoryFilter] = useState("all");
   const specNumber = (value?: string | number) => Number(String(value ?? "").replace(/[^0-9.]/g, "")) || 0;
+  // 机型按 ID（package_key 前缀）分组，展示名取后台分类表，改文案不影响筛选。
   const modelOptions = useMemo(() => {
-    const seen = new Map<string, string>();
+    const seen = new Map<string, { title: string; caption: string }>();
     for (const item of linkedProducts) {
-      const model = item.catalogSpec?.processorModel?.trim();
-      if (!model || seen.has(model)) continue;
-      const category = /platinum/i.test(model) ? "企业型" : /gold/i.test(model) ? "轻量性价比型" : "";
-      seen.set(model, category ? `${category} · ${model}` : model);
+      const spec = item.catalogSpec;
+      const model = spec?.processorModel?.trim() ?? "";
+      const key = spec?.modelId != null ? String(spec.modelId) : model;
+      if (!key || seen.has(key)) continue;
+      const keyword = /platinum/i.test(model) ? "企业型" : /gold/i.test(model) ? "轻量性价比型" : "";
+      seen.set(key, { title: spec?.modelLabel?.trim() || keyword || model, caption: model });
     }
     return seen;
   }, [linkedProducts]);
@@ -244,7 +247,11 @@ export function IntegratedProductCatalog() {
   const activeModel = modelOptions.has(modelFilter) ? modelFilter : firstModel;
   // 机型筛选只对打开「展示规格筛选」的分组生效，其它分组保持全部商品（年付活动款等各有机型）。
   const modelProducts = showSpecFilterEnabled && activeModel
-    ? linkedProducts.filter((item) => (item.catalogSpec?.processorModel?.trim() ?? "") === activeModel)
+    ? linkedProducts.filter((item) => {
+        const spec = item.catalogSpec;
+        if (spec?.modelId != null) return String(spec.modelId) === activeModel;
+        return (spec?.processorModel?.trim() ?? "") === activeModel;
+      })
     : linkedProducts;
   const cpuOptions = useMemo(() => {
     const values = new Set<number>();
@@ -338,7 +345,7 @@ export function IntegratedProductCatalog() {
                 <LayerCard className="grid gap-4 px-5 py-4">
                   <div><h2 className="text-lg font-semibold text-kumo-strong">机型</h2><p className="text-sm text-kumo-subtle">按处理器型号选择机型，下方规格表会同步筛选。</p></div>
                   <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }}>
-                    {Array.from(modelOptions).map(([key, label]) => ({ key, title: label.split(" · ")[0], caption: label.split(" · ")[1] ?? label })).map((item) => {
+                    {Array.from(modelOptions).map(([key, meta]) => ({ key, title: meta.title, caption: meta.caption })).map((item) => {
                       const active = activeModel === item.key;
                       const cardClass = `flex h-[88px] w-full items-center gap-3 rounded-md border bg-kumo-base px-4 text-left transition-colors ${active ? "border-kumo-contrast" : "border-kumo-line hover:border-kumo-hairline hover:bg-kumo-elevated"}`;
                       return <button key={item.key} type="button" className={cardClass} aria-pressed={active} onClick={() => { setModelFilter(item.key); setCpuFilter("all"); setMemoryFilter("all"); setPage(1); }}>
