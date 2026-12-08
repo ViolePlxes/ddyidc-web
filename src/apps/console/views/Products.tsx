@@ -221,8 +221,25 @@ export function IntegratedProductCatalog() {
     catch { setDiagnosticCopied(false); setDiagnosticNotice("浏览器不支持复制，请截图此页面联系平台客服。"); }
   };
 
-  const currentPage = Math.min(page, Math.max(1, Math.ceil(linkedProducts.length / perPage)));
-  const pageProducts = linkedProducts.slice((currentPage - 1) * perPage, currentPage * perPage);
+  // === 可拆卸：订购页「机型」筛选（kkidc 商品按处理器型号区分机型）===
+  const [modelFilter, setModelFilter] = useState("all");
+  const modelOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const item of linkedProducts) {
+      const model = item.catalogSpec?.processorModel?.trim();
+      if (!model || seen.has(model)) continue;
+      // 分类名沿用本地关键字映射：铂金→企业型，Gold→轻量性价比型。
+      const category = /platinum/i.test(model) ? "企业型" : /gold/i.test(model) ? "轻量性价比型" : "";
+      seen.set(model, category ? `${category} · ${model}` : model);
+    }
+    return seen;
+  }, [linkedProducts]);
+  const filteredProducts = modelFilter === "all"
+    ? linkedProducts
+    : linkedProducts.filter((item) => (item.catalogSpec?.processorModel?.trim() ?? "") === modelFilter);
+  // === 可拆卸：机型筛选 END ===
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredProducts.length / perPage)));
+  const pageProducts = filteredProducts.slice((currentPage - 1) * perPage, currentPage * perPage);
   // Keep a picked SKU configured even when it moves to another page (a height
   // change or `查看明细` can shrink the page size).
   const selectedProduct = linkedProducts.find((item) => item.id === selectedProductId && isAvailable(item));
@@ -282,6 +299,17 @@ export function IntegratedProductCatalog() {
               onSecondaryChange={selectSecondary} />
 
             <section id="catalog-specifications" className="grid min-w-0 scroll-mt-4 gap-4">
+              {/* 可拆卸：机型筛选（仅当当前分类存在多个处理器型号时出现）*/}
+              {modelOptions.size > 1 ? (
+                <div className="max-w-sm">
+                  <Select
+                    label="机型"
+                    value={modelFilter}
+                    items={{ all: `全部机型（${linkedProducts.length}）`, ...Object.fromEntries(modelOptions) }}
+                    onValueChange={(next) => { setModelFilter(next ?? "all"); setPage(1); }}
+                  />
+                </div>
+              ) : null}
               <h2 className="text-lg font-semibold text-kumo-strong">计算规格</h2>
               {catalogIssue || categoryIssue || productsQuery.error ? (<div className="grid gap-3"><Banner variant="error"
                 title={productsQuery.error ? "商品目录加载失败" : "商品目录暂不可用"}
