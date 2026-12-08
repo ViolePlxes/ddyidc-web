@@ -34,6 +34,8 @@ export interface ProductGroupSummary {
   badgeText?: string;
   badgeVariant?: string;
   badgeAppearance?: string;
+  /** 可拆卸：分组开启后订购页渲染机型/规格筛选（后台开关，默认关闭）。 */
+  showSpecFilter?: number;
 }
 
 export interface ProductSpec {
@@ -44,6 +46,13 @@ export interface ProductSpec {
   memory: string;
   osFamily?: string;
   processorModel: string;
+  /** 机型 ID（package_key 前缀），机型筛选的稳定键。 */
+  modelId?: number;
+  /** 后台「机型分类」的名称/描述/角标；改文案不影响筛选。 */
+  modelLabel?: string;
+  modelDescription?: string;
+  modelBadgeText?: string;
+  modelBadgeVariant?: string;
   processorFrequency: string;
   defense: string;
   upstreamBandwidth: string;
@@ -59,6 +68,12 @@ export interface ProductSpec {
 }
 
 export interface ConfigOptionValue {
+  // 可拆卸：机型分类展示层（后端 internal/product/modelcategory）。为空时与旧数据完全一致。
+  groupName?: string;
+  groupDescription?: string;
+  badgeText?: string;
+  badgeVariant?: string;
+  groupSort?: number;
   children?: ConfigOptionValue[];
   priceKnown?: boolean;
   id: string;

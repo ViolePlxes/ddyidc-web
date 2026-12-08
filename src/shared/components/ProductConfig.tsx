@@ -1,7 +1,7 @@
 import { ConfigurableTable } from "./ConfigurableTable";
 import { catalogCell, catalogTableColumns } from "./catalogSpecTable";
 import { useCertificationGate } from "./CertificationGate";
-import { Banner, Button, Checkbox, InputGroup, LayerCard, Loader, Popover, Radio, Select } from "@cloudflare/kumo";
+import { Badge, Banner, Button, Checkbox, InputGroup, LayerCard, Loader, Popover, Radio, Select } from "@cloudflare/kumo";
 import { CaretDownIcon, CaretUpIcon, LinuxLogoIcon, MinusIcon, PlusIcon, ShoppingCartIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -162,6 +162,18 @@ function optionTitle(field: string, fallback: string) {
   return labels[field] ?? fallback;
 }
 
+// === 可拆卸：机型分类展示层 BEGIN（对应后端 internal/product/modelcategory）===
+// 仅当选项值带 groupName/badgeText 时才改变标签，其他供应商的数据没有这些字段，渲染结果不变。
+// 关闭：后端设置 DDYIDC_CPU_MODEL_CATEGORY=off（前端无需改动，数据为空即不生效）。
+function modelCategoryLabel(choice: ConfigOption["options"][number], text: string) {
+  if (!choice?.groupName && !choice?.badgeText) return text;
+  return <span className="inline-flex items-center gap-1">{text}
+    {choice.badgeText ? <Badge variant={(choice.badgeVariant || "error") as "error"}>{choice.badgeText}</Badge> : null}
+    {choice.groupName ? <span className="text-kumo-subtle">· {choice.groupName}</span> : null}
+  </span>;
+}
+// === 可拆卸：机型分类展示层 END ===
+
 export function ProductOptionControl({
   option,
   value,
@@ -186,8 +198,18 @@ export function ProductOptionControl({
         const quantity = Number((option.min + (page * pageSize + index) * (option.step || 1)).toFixed(8));
         return { value: String(quantity), label: `${quantity} ${option.unit || ""}`.trim(), disabled };
       })
-      : option.options.map((choice) => ({ value: choice.id, label: choiceLabel(choice), disabled }));
+      : option.options.map((choice) => ({
+        value: choice.id,
+        // 可拆卸：机型分类标签（无分类数据时与 choiceLabel 完全一致）
+        label: modelCategoryLabel(choice, choiceLabel(choice)),
+        disabled,
+      }));
     return <div className="grid min-w-0 gap-2">
+      {/* 可拆卸：机型分类描述（选中项带 groupDescription 时才出现）*/}
+      {(() => {
+        const current = option.options.find((choice) => choice.id === value);
+        return current?.groupDescription ? <p className="text-sm text-kumo-subtle">{current.groupDescription}</p> : null;
+      })()}
       {tabs.length <= 6
         ? <div className="min-w-0 overflow-x-auto p-1"><Radio.Group appearance="segmented" aria-label={option.name} value={value} onValueChange={onChange} disabled={disabled}>{tabs.map(choice => <Radio.Item key={choice.value} value={choice.value} label={choice.label} disabled={choice.disabled} />)}</Radio.Group></div>
         : <Tabs aria-label={option.name} variant="segmented" value={value} onValueChange={onChange} tabs={tabs} />}
@@ -483,7 +505,7 @@ export function ProductConfig({
   const [settledQuoteKey,setSettledQuoteKey] = useState(quoteKey);
   const [quoteExpired,setQuoteExpired] = useState(false);
   useEffect(()=>{const timer=window.setTimeout(()=>setSettledQuoteKey(quoteKey),300);return ()=>window.clearTimeout(timer);},[quoteKey]);
-  const quoteQuery=useQuery({queryKey:["product-quote",settledQuoteKey],queryFn:({signal})=>consoleApi.productQuote(JSON.parse(settledQuoteKey),signal),enabled:Boolean(sessionUser)&&dynamicPricing&&!customFieldsMissing&&Boolean(orderPage)&&settledQuoteKey===quoteKey,retry:false,staleTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false});
+  const quoteQuery=useQuery({queryKey:["product-quote",settledQuoteKey],queryFn:({signal})=>consoleApi.productQuote(JSON.parse(settledQuoteKey),signal),enabled:dynamicPricing&&!customFieldsMissing&&Boolean(orderPage)&&settledQuoteKey===quoteKey,retry:false,staleTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false});
   useEffect(()=>{setQuoteExpired(false);if(!quoteQuery.data)return;const timer=window.setTimeout(()=>setQuoteExpired(true),Math.max(0,quoteQuery.data.expiresAt*1000-Date.now()));return ()=>window.clearTimeout(timer);},[quoteQuery.data]);
   const liveQuote=settledQuoteKey===quoteKey&&!quoteExpired&&!quoteQuery.isFetching&&!quoteQuery.error?quoteQuery.data:undefined;
   const invalidCycle=!((selectedCycle?.billingcycle??cycle) in cycleMonths);
@@ -536,7 +558,10 @@ export function ProductConfig({
   const purchaseDisabled = product.readOnly || outOfStock || specsUnavailable || (!needSignIn && (billLoading || quoteBlocked || certification.busy || passwordIssues.length > 0));
   const addToCart = () => needSignIn ? window.location.assign(signInHref) : void certification.run(() => addCart(draft()));
   const buyNow = () => needSignIn ? window.location.assign(signInHref) : void certification.run(() => { saveOrderDraft(draft()); clearOrderPrefill(product.id); if (window.location.pathname.startsWith("/console")) navigate("/order/confirm", { viewTransition: true }); else window.location.assign("/order/confirm"); });
-  const updating = billLoading || (dynamicPricing && !customFieldsMissing && (settledQuoteKey !== quoteKey || quoteQuery.isFetching || quoteQuery.isPending));
+  // A disabled query is pending forever: an anonymous visitor has no quote request at all,
+// so the price must not carry a spinner while they are only browsing.
+const quoteActive = dynamicPricing && !customFieldsMissing;
+const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey || quoteQuery.isFetching || quoteQuery.isLoading));
   // While a new quote is in flight `liveQuote` is dropped, so keep the last
   // confirmed amounts on screen and mark the refresh with a Loader instead of
   // flashing "—" (or ¥0.00) on every configuration change. The page shares the
@@ -549,14 +574,19 @@ export function ProductConfig({
   const displayMonthly = stale ? lastAmounts.current.monthly : monthlyEquivalent;
   const displayRenewal = stale ? lastAmounts.current.renewal : nextRenewal;
   const displayUnit = stale ? lastAmounts.current.unit : unitPrice;
-  // Without a session there is no supplier quote; the reference price keeps the panel
-  // readable and the label says where the live number comes from.
-  const referencePrice = needSignIn ? `¥${product.price.toFixed(2)} 起` : undefined;
-  const referenceHint = needSignIn ? "登录后显示实时报价" : undefined;
+  // A quote is requested for visitors too. The list price is only a fallback for the case
+  // where there is nothing better to show — no quote yet and no confirmed amounts from the
+  // previous configuration. While a new quote is in flight the confirmed amounts stay on
+  // screen, so switching a configuration never flashes "¥xx 起" on the way to the real price.
+  const hasConfirmedAmount = lastAmounts.current.total > 0;
+  const quoteUnavailable = dynamicPricing && !liveQuote;
+  const showListPrice = needSignIn && quoteUnavailable && !hasConfirmedAmount;
+  const referencePrice = showListPrice ? `¥${product.price.toFixed(2)} 起` : undefined;
+  const referenceHint = showListPrice ? "登录后显示实时报价" : undefined;
   // The bar must say why it is blocked; the dialog keeps the detailed banners.
   // A quote refresh is not a block: it shows the Kumo Loader next to the amount
   // instead of a message that appears and disappears on every tweak.
-  const barBlockedReason = needSignIn ? "登录后即可下单，实时报价在登录后显示" : billLoading ? "正在加载配置"
+  const barBlockedReason = needSignIn ? "登录后即可下单" : billLoading ? "正在加载配置"
     : product.readOnly ? "当前仅开放规格查询，暂不可购买"
     : outOfStock ? "所选规格库存不足，暂不可购买"
     : specsUnavailable ? "规格信息暂不可用"
@@ -615,8 +645,8 @@ export function ProductConfig({
         {selectedOptions.map((item) => <span key={`${item.id}-${item.field}`}>{item.displayName}：{withoutZeroPrice(item.displayValue)}</span>)}
         <span>购买周期：{selectedCycle?.label || cycleLabels[cycle] || cycle}</span>
         {detailPresentation === "dialog" ? <span>购买数量：{quantity} 台</span> : null}
-        {needSignIn ? null : <span>折合月费：{quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`} / 月</span>}
-        {needSignIn ? null : <span>下次续费：{quoteBlocked && !stale ? "—" : `¥${displayRenewal.toFixed(2)}`}</span>}
+        <span>折合月费：{quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`} / 月</span>
+        <span>下次续费：{quoteBlocked && !stale ? "—" : `¥${displayRenewal.toFixed(2)}`}</span>
       </div>
       {dynamicPricing && invalidCycle ? <Banner variant="error" title="此计费模式暂不可用" description="请选择已支持的计费周期，或联系管理员。"/> : null}
       {dynamicPricing && quoteQuery.error ? <Banner variant="error" title="报价未完成" description={getApiMessage(quoteQuery.error)} /> : null}
@@ -721,14 +751,14 @@ export function ProductConfig({
           <span className="hidden whitespace-nowrap text-sm text-kumo-subtle xl:inline">配置费用</span>
           <strong className="text-2xl font-semibold leading-none text-kumo-danger">{referencePrice ?? (quoteBlocked && !stale ? "—" : `¥${displayTotal.toFixed(2)}`)}</strong>
           <span className="grid size-4 shrink-0 place-items-center">{updating ? <Loader size="sm" aria-label="正在获取最新报价" /> : null}</span>
-          {needSignIn ? null : <span className="hidden whitespace-nowrap text-sm text-kumo-subtle 2xl:inline">折合 {quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`}/月</span>}
+          <span className="hidden whitespace-nowrap text-sm text-kumo-subtle 2xl:inline">折合 {quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`}/月</span>
+          {barBlockedReason ? <span className="min-w-0 truncate text-sm text-kumo-danger" title={barBlockedReason}>{barBlockedReason}</span> : null}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {detailPresentation === "popover" ? <Button variant="secondary" shape="square" className="size-9" icon={<ShoppingCartIcon />} aria-label="加入购物车" disabled={purchaseDisabled} onClick={addToCart} /> : null}
           <Button variant="primary" className="min-h-11 whitespace-nowrap px-6 text-base" disabled={purchaseDisabled} onClick={buyNow}>立即购买</Button>
         </div>
       </div>
-      {barBlockedReason ? <p className="truncate text-sm text-kumo-danger" title={barBlockedReason}>{barBlockedReason}</p> : null}
     </div>
   );
   // Keep the hosting page's snapshot in sync with the committed bar; it renders

@@ -1,6 +1,6 @@
-import { Banner } from "@cloudflare/kumo";
+import { Banner, Select } from "@cloudflare/kumo";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { getApiMessage } from "../../../shared/api/request";
 import { PageHeader } from "../../../shared/components/PageHeader";
 import { PageState } from "../../../shared/components/PageState";
@@ -8,6 +8,8 @@ import { BottomCheckoutBar } from "../../../shared/components/BottomCheckoutBar"
 import { ProductConfig } from "../../../shared/components/ProductConfig";
 import { ProductConfigSkeleton } from "../../../shared/components/skeletons";
 import { useOrderPage, useProduct } from "../../../shared/hooks/useConsoleData";
+import { useQuery } from "@tanstack/react-query";
+import { userRequest, type ApiEnvelope } from "../../../shared/api/request";
 import { catalogContentWidth } from "../../../shared/utils/productCatalog";
 
 export function ConsoleProductDetail({ publicView = false }: { publicView?: boolean }) {
@@ -21,6 +23,21 @@ export function ConsoleProductDetail({ publicView = false }: { publicView?: bool
   const [billBar, setBillBar] = useState<HTMLDivElement | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const checkoutReady = Boolean(product) && Boolean(orderPageQuery.data);
+  // === 可拆卸：订购页「机型」选项（仅 kkidc，兄弟商品来自后端 sibling-models）===
+  const navigate = useNavigate();
+  const siblings = useQuery({
+    queryKey: ["product-sibling-models", id],
+    enabled: Boolean(id),
+    retry: 1,
+    queryFn: async () => (await userRequest.get<ApiEnvelope<{ models: SiblingModel[] }>>(`/products/${id}/sibling-models`)).data.data.models,
+  });
+  const modelChoice = siblings.data?.find((item) => item.current)?.modelId ?? "";
+  const switchModel = (modelId: string) => {
+    const target = siblings.data?.find((item) => item.modelId === modelId);
+    if (!target || target.current) return;
+    navigate(`${publicView ? "/order" : "/console/products"}/${target.productId}`);
+  };
+  // === 可拆卸：机型选项 END ===
 
   return (
     <>
@@ -48,6 +65,24 @@ export function ConsoleProductDetail({ publicView = false }: { publicView?: bool
                 description={getApiMessage(orderPageQuery.error)}
               />
             ) : null}
+            {/* 可拆卸：机型选项（仅在存在同规格其他机型时出现）*/}
+            {siblings.data && siblings.data.length > 1 ? (
+              <div className="max-w-md">
+                <Select
+                  label="机型"
+                  value={modelChoice}
+                  items={Object.fromEntries(siblings.data.map((item) => [
+                    item.modelId,
+                    `${item.categoryName || item.productName}${item.badgeText ? ` · ${item.badgeText}` : ""}` ,
+                  ]))}
+                  onValueChange={(next) => next && switchModel(next)}
+                />
+                {(() => {
+                  const current = siblings.data.find((item) => item.current);
+                  return current?.description ? <p className="mt-1 text-sm text-kumo-subtle">{current.description}</p> : null;
+                })()}
+              </div>
+            ) : null}
             <PageState loading={orderPageQuery.isLoading && product.configurable} skeleton={<ProductConfigSkeleton />}>
               <ProductConfig product={product} orderPage={orderPageQuery.data} billTarget={billTarget} billBar={billBar} onShowDetail={() => setDetailOpen(true)} />
             </PageState>
@@ -58,3 +93,18 @@ export function ConsoleProductDetail({ publicView = false }: { publicView?: bool
     </>
   );
 }
+
+// === 可拆卸：机型选项类型（后端 /api/v1/products/:id/sibling-models）===
+interface SiblingModel {
+  modelId: string;
+  productId: string;
+  productName: string;
+  categoryName: string;
+  description: string;
+  badgeText: string;
+  badgeVariant: string;
+  sort: number;
+  price: number;
+  current: boolean;
+}
+// === 可拆卸：机型选项类型 END ===
