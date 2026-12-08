@@ -6,7 +6,7 @@ export interface CdnBatch { id:string; productId:string; orderId:string; origina
 export interface MeterRecord { id:string; domainId:string; windowStart:string; windowEnd:string; confirmedBytes:number; revisedBytes:number; status:string; source:string }
 export interface CdnOverview { distributedBytes:number; dailyTrend:Array<{time:string;bytes:number}>; remainingBytes:number; usedBytes:number; todayBytes:number; overageBytes:number; activeBatches:number; activeDomains:number; expiringAt?:string; trend:Array<{time:string;bytes:number}> }
 export interface PurchaseResult { orderId:string; orderNo:string; amount:string|number }
-export interface UpstreamAccount { id?:string; name:string; accessKey?:string; secretKey?:string; maskedAccessKey?:string; status:boolean; sort:number; lastTestTime?:string; lastTestResult?:{success:boolean;message:string} }
+export interface UpstreamAccount { id?:string; name:string; provider?:"kingsoft"|"wangsu"; accessKey?:string; secretKey?:string; apiKey?:string; hasApiKey?:boolean; maskedAccessKey?:string; status:boolean; sort:number; lastTestTime?:string; lastTestResult?:{success:boolean;message:string} }
 export interface UpstreamPackage { id?:string; accountId:string; name:string; capacityBytes:number; usedBytes:number; effectiveTime:string; expireTime:string; status:string; remark:string }
 export interface Capability { id:string; apiName:string; capability:string; available:boolean|null; note:string; checkedAt?:string }
 export interface AdminOverview { activeProducts:number; activeAccounts:number; customers:number; soldBytes:number; remainingBytes:number }
