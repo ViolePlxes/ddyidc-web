@@ -29,6 +29,8 @@ export interface CdnDomain extends DomainInput {
   syncVersion: number;
   syncTime?: string;
   enabled: boolean;
+  /** 域名所属上游线路，由后端按上游账号推导；老数据可能为空。 */
+  accountProvider?: "kingsoft" | "wangsu";
   createdAt: string;
   updatedAt: string;
 }
