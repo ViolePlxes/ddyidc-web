@@ -238,9 +238,12 @@ export function IntegratedProductCatalog() {
     return seen;
   }, [linkedProducts]);
   // 没有「全部机型」：默认落在第一个分类上。
+  // 可拆卸：仅当后台给该二级分组打开了「展示规格筛选」时才渲染机型/规格。
+  const showSpecFilterEnabled = secondary?.showSpecFilter === 1;
   const firstModel = modelOptions.keys().next().value ?? "";
   const activeModel = modelOptions.has(modelFilter) ? modelFilter : firstModel;
-  const modelProducts = activeModel
+  // 机型筛选只对打开「展示规格筛选」的分组生效，其它分组保持全部商品（年付活动款等各有机型）。
+  const modelProducts = showSpecFilterEnabled && activeModel
     ? linkedProducts.filter((item) => (item.catalogSpec?.processorModel?.trim() ?? "") === activeModel)
     : linkedProducts;
   const cpuOptions = useMemo(() => {
@@ -261,8 +264,6 @@ export function IntegratedProductCatalog() {
     if (memoryFilter !== "all" && !memoryOptions.includes(Number(memoryFilter))) setMemoryFilter("all");
   }, [memoryOptions, memoryFilter]);
   // 只有 kkidc 的机型命名形如「Xeon ® Platinum / Gold」，其它供应商（如 8259CL-8272CL）不显示规格筛选。
-  // 可拆卸：仅当后台给该二级分组打开了「展示规格筛选」时才渲染机型/规格。
-  const showSpecFilterEnabled = secondary?.showSpecFilter === 1;
   const filteredProducts = modelProducts.filter((item) => {
     if (cpuFilter !== "all" && specNumber(item.catalogSpec?.vcpu) !== Number(cpuFilter)) return false;
     if (memoryFilter !== "all" && specNumber(item.catalogSpec?.memory) !== Number(memoryFilter)) return false;
