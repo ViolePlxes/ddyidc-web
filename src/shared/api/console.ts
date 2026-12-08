@@ -34,6 +34,8 @@ export interface ProductGroupSummary {
   badgeText?: string;
   badgeVariant?: string;
   badgeAppearance?: string;
+  /** 可拆卸：分组开启后订购页渲染机型/规格筛选（后台开关，默认关闭）。 */
+  showSpecFilter?: number;
 }
 
 export interface ProductSpec {

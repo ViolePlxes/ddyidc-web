@@ -11,6 +11,8 @@ export interface ProductGroup {
   badgeText?: string;
   badgeVariant?: string;
   badgeAppearance?: string;
+  /** 可拆卸：展示规格筛选开关（0/1），默认关闭 */
+  showSpecFilter?: number;
   productCount: number;
 }
 

@@ -2,7 +2,7 @@ import { Pagination } from "../../../shared/components/Pagination";
 import { Badge } from "../../../shared/components/Badge";
 import { Badge as KumoBadge, type BadgeVariant, Banner, Button, InputGroup, LayerCard, Radio, Select } from "@cloudflare/kumo";
 
-import { ArrowRightIcon, MinusIcon, PackageIcon, PlusIcon, ShoppingCartIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CpuIcon, MinusIcon, PackageIcon, PlusIcon, ShoppingCartIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { type CatalogProduct, type ProductGroupSummary, type ProductSummary } from "../../../shared/api/console";
@@ -16,6 +16,7 @@ import { OrderStepsBreadcrumbs } from "../../../shared/components/OrderStepsBrea
 import { MobileCatalogSpecs } from "../../../shared/components/MobileSpecList";
 import { useCatalogDesktopLayout } from "../../../shared/hooks/useMediaQuery";
 import { ProductConfig } from "../../../shared/components/ProductConfig";
+import { LabeledSelect } from "../../../shared/components/AiModelFilterBar";
 import { scrollToProductStep } from "../../../shared/components/ProductSteps";
 import { Tabs } from "../../../shared/components/Tabs";
 import { useOrderPage, useProduct, useProducts } from "../../../shared/hooks/useConsoleData";
@@ -221,23 +222,50 @@ export function IntegratedProductCatalog() {
     catch { setDiagnosticCopied(false); setDiagnosticNotice("浏览器不支持复制，请截图此页面联系平台客服。"); }
   };
 
-  // === 可拆卸：订购页「机型」筛选（kkidc 商品按处理器型号区分机型）===
+  // === 可拆卸：订购页「机型 / 规格」筛选（kkidc 商品按处理器型号、CPU、内存筛选）===
   const [modelFilter, setModelFilter] = useState("all");
+  const [cpuFilter, setCpuFilter] = useState("all");
+  const [memoryFilter, setMemoryFilter] = useState("all");
+  const specNumber = (value?: string | number) => Number(String(value ?? "").replace(/[^0-9.]/g, "")) || 0;
   const modelOptions = useMemo(() => {
     const seen = new Map<string, string>();
     for (const item of linkedProducts) {
       const model = item.catalogSpec?.processorModel?.trim();
       if (!model || seen.has(model)) continue;
-      // 分类名沿用本地关键字映射：铂金→企业型，Gold→轻量性价比型。
       const category = /platinum/i.test(model) ? "企业型" : /gold/i.test(model) ? "轻量性价比型" : "";
       seen.set(model, category ? `${category} · ${model}` : model);
     }
     return seen;
   }, [linkedProducts]);
-  const filteredProducts = modelFilter === "all"
+  const modelProducts = modelFilter === "all"
     ? linkedProducts
     : linkedProducts.filter((item) => (item.catalogSpec?.processorModel?.trim() ?? "") === modelFilter);
-  // === 可拆卸：机型筛选 END ===
+  const cpuOptions = useMemo(() => {
+    const values = new Set<number>();
+    for (const item of modelProducts) { const cores = specNumber(item.catalogSpec?.vcpu); if (cores > 0) values.add(cores); }
+    return Array.from(values).sort((a, b) => a - b);
+  }, [modelProducts]);
+  const memoryOptions = useMemo(() => {
+    const values = new Set<number>();
+    for (const item of modelProducts) {
+      if (cpuFilter !== "all" && specNumber(item.catalogSpec?.vcpu) !== Number(cpuFilter)) continue;
+      const memory = specNumber(item.catalogSpec?.memory);
+      if (memory > 0) values.add(memory);
+    }
+    return Array.from(values).sort((a, b) => a - b);
+  }, [modelProducts, cpuFilter]);
+  useEffect(() => {
+    if (memoryFilter !== "all" && !memoryOptions.includes(Number(memoryFilter))) setMemoryFilter("all");
+  }, [memoryOptions, memoryFilter]);
+  // 只有 kkidc 的机型命名形如「Xeon ® Platinum / Gold」，其它供应商（如 8259CL-8272CL）不显示规格筛选。
+  // 可拆卸：仅当后台给该二级分组打开了「展示规格筛选」时才渲染机型/规格。
+  const showSpecFilterEnabled = secondary?.showSpecFilter === 1;
+  const filteredProducts = modelProducts.filter((item) => {
+    if (cpuFilter !== "all" && specNumber(item.catalogSpec?.vcpu) !== Number(cpuFilter)) return false;
+    if (memoryFilter !== "all" && specNumber(item.catalogSpec?.memory) !== Number(memoryFilter)) return false;
+    return true;
+  });
+  // === 可拆卸：筛选 END ===
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredProducts.length / perPage)));
   const pageProducts = filteredProducts.slice((currentPage - 1) * perPage, currentPage * perPage);
   // Keep a picked SKU configured even when it moves to another page (a height
@@ -299,15 +327,35 @@ export function IntegratedProductCatalog() {
               onSecondaryChange={selectSecondary} />
 
             <section id="catalog-specifications" className="grid min-w-0 scroll-mt-4 gap-4">
-              {/* 可拆卸：机型筛选（仅当当前分类存在多个处理器型号时出现）*/}
-              {modelOptions.size > 1 ? (
-                <div className="max-w-sm">
-                  <Select
-                    label="机型"
-                    value={modelFilter}
-                    items={{ all: `全部机型（${linkedProducts.length}）`, ...Object.fromEntries(modelOptions) }}
-                    onValueChange={(next) => { setModelFilter(next ?? "all"); setPage(1); }}
-                  />
+              {/* 可拆卸：机型卡片（沿用「操作系统」样式）+ 规格筛选 */}
+              {showSpecFilterEnabled && modelOptions.size > 1 ? (
+                <LayerCard className="grid gap-4 px-5 py-4">
+                  <div><h2 className="text-lg font-semibold text-kumo-strong">机型</h2><p className="text-sm text-kumo-subtle">按处理器型号选择机型，下方规格表会同步筛选。</p></div>
+                  <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }}>
+                    {[{ key: "all", title: "全部机型", caption: `${linkedProducts.length} 个规格` }, ...Array.from(modelOptions).map(([key, label]) => ({ key, title: label.split(" · ")[0], caption: label.split(" · ")[1] ?? label }))].map((item) => {
+                      const active = modelFilter === item.key;
+                      const cardClass = `flex h-[88px] w-full items-center gap-3 rounded-md border bg-kumo-base px-4 text-left transition-colors ${active ? "border-kumo-contrast" : "border-kumo-line hover:border-kumo-hairline hover:bg-kumo-elevated"}`;
+                      return <button key={item.key} type="button" className={cardClass} aria-pressed={active} onClick={() => { setModelFilter(item.key); setCpuFilter("all"); setMemoryFilter("all"); setPage(1); }}>
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-kumo-tint text-kumo-strong"><CpuIcon size={20} /></span>
+                        <span className="grid min-w-0 gap-0.5">
+                          <span className="truncate text-base font-medium text-kumo-strong">{item.title}</span>
+                          <span className={`truncate text-sm ${active ? "text-kumo-strong" : "text-kumo-subtle"}`}>{item.caption}</span>
+                        </span>
+                      </button>;
+                    })}
+                  </div>
+                </LayerCard>
+              ) : null}
+              {/* 可拆卸：规格（CPU / 内存），沿用边缘AI「模型原厂」筛选的控件样式；仅 kkidc 商品 */}
+              {showSpecFilterEnabled ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="shrink-0 text-base font-medium text-kumo-strong">规格：</span>
+                  <LabeledSelect label="CPU" className="w-40" value={cpuFilter}
+                    items={{ all: "全部", ...Object.fromEntries(cpuOptions.map((value) => [String(value), `${value} 核`])) }}
+                    onChange={(next) => { setCpuFilter(next); setPage(1); }} />
+                  <LabeledSelect label="内存" className="w-40" value={memoryFilter}
+                    items={{ all: "全部", ...Object.fromEntries(memoryOptions.map((value) => [String(value), `${value} G`])) }}
+                    onChange={(next) => { setMemoryFilter(next); setPage(1); }} />
                 </div>
               ) : null}
               <h2 className="text-lg font-semibold text-kumo-strong">计算规格</h2>

@@ -21,7 +21,7 @@ export const emptyAiModelFilters: AiModelFilters = {
 type ItemMap = Record<string, string>;
 
 /** 无可见标签：默认显示灰色「标签：全部」，选中后前缀灰、值黑，和 InputGroup 对齐。 */
-function LabeledSelect({
+export function LabeledSelect({
   label,
   items,
   value,

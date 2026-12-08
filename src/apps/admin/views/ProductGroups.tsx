@@ -7,7 +7,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { adminProductGroupsApi, type ProductGroup, type ProductGroupInput } from "../../../shared/api/adminProductGroups";
 import { adminProductsApi } from "../../../shared/api/adminProducts";
-import { getApiMessage } from "../../../shared/api/request";
+import { adminRequest, getApiMessage } from "../../../shared/api/request";
 import { PageState } from "../../../shared/components/PageState";
 
 // Badge pickers follow the model-marketplace filter bar: the label stays fixed on the left
@@ -92,6 +92,21 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
   const [badgeVariant, setBadgeVariant] = useState(group?.badgeVariant ?? "");
   const [badgeAppearance, setBadgeAppearance] = useState(group?.badgeAppearance ?? "");
   const [enabled, setEnabled] = useState((group?.status ?? 1) === 1);
+  // 可拆卸：展示规格筛选开关（仅二级分组可改；默认关闭）
+  const [specFilter, setSpecFilter] = useState((group?.showSpecFilter ?? 0) === 1);
+  const specFilterMutation = useMutation({
+    mutationFn: async (next: boolean) => {
+      if (!group) throw new Error("先保存分组再开启");
+      await adminRequest.put(`/products/groups/${group.id}/spec-filter`, { enabled: next });
+      return next;
+    },
+    onSuccess: async (next) => {
+      setSpecFilter(Boolean(next));
+      setNotice(next ? "已开启规格筛选" : "已关闭规格筛选");
+      await client.invalidateQueries({ queryKey: ["admin", "product-groups"] });
+      await client.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
   const [notice, setNotice] = useState("");
   const dirty = (nextName: string, nextIcon: string, nextEnabled: boolean, nextBadgeText = badgeText, nextBadgeVariant = badgeVariant, nextBadgeAppearance = badgeAppearance) => {
     setNotice("");
@@ -122,6 +137,11 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
       <Input label="图标标识" value={icon} maxLength={255} placeholder="留空使用默认图标" onChange={(e) => { setIcon(e.target.value); dirty(name, e.target.value, enabled); }} />
     </div>
     <Switch label="显示此分组" checked={enabled} disabled={save.isPending} onCheckedChange={(value) => { setEnabled(value); dirty(name, icon, value); }} />
+    {/* 可拆卸：展示规格筛选（机型卡片 + 规格筛选），仅二级分组，默认关闭 */}
+    {group && group.parentId !== "0" ? (
+      <Switch label="展示规格筛选（机型 / CPU / 内存）" checked={specFilter} disabled={specFilterMutation.isPending}
+        onCheckedChange={(next) => specFilterMutation.mutate(next)} />
+    ) : null}
     <div className="flex w-full flex-wrap items-center gap-2">
       <Input size="base" className="w-60" aria-label="分类徽标文字" value={badgeText} maxLength={16} placeholder="分类徽标文字（留空则不显示）" onChange={(e) => { setBadgeText(e.target.value); dirty(name, icon, enabled, e.target.value); }} />
       <LabeledBadgeSelect label="徽标颜色" className="w-44" value={badgeVariant} options={badgeColours} disabled={!badgeText.trim()}
