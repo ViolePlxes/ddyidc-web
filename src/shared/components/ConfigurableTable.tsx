@@ -27,12 +27,14 @@ export interface ConfigurableTableProps<T> {
  stickyEdges?:boolean;
  rowProps?:(row:T)=>ComponentProps<typeof Table.Row>;
  expandedRowKey?:string|null;
+ /** 只显示这么多行，其余在卡片内上下滚动。 */
+ maxVisibleRows?:number;
  renderExpandedRow?:(row:T)=>ReactNode;
 }
 export type {TableColumn} from '../utils/tableLayout';
 /** Reusable Kumo table. Pages supply data/columns; styles and interactions stay shared. */
 export function ConfigurableTable<T>(props:ConfigurableTableProps<T>){return <ConfigurableTableInstance key={tablePreferenceKey(props.storageKey)} {...props}/>;}
-function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys,label,renderCell,rowKey,loading=false,emptyContent,rowProps,initialHiddenColumns=[],fillHeight=false,fieldButtonAfterLabel=false,stickyEdges=false,expandedRowKey=null,renderExpandedRow}:ConfigurableTableProps<T>){
+function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys,label,renderCell,rowKey,loading=false,emptyContent,rowProps,initialHiddenColumns=[],fillHeight=false,fieldButtonAfterLabel=false,stickyEdges=false,expandedRowKey=null,renderExpandedRow,maxVisibleRows}:ConfigurableTableProps<T>){
  const columnsKey=columns.map(column=>column.key).join('|');
  const preferenceKey=tablePreferenceKey(storageKey);
  const [layout,setLayout]=useState<TableLayout>(()=>{try{const saved=localStorage.getItem(preferenceKey)??localStorage.getItem(storageKey);const current=readTableLayout(localStorage,localStorage.getItem(preferenceKey)?preferenceKey:storageKey,columns,legacyStorageKeys);return saved?current:{...current,hidden:columns.filter(column=>!column.required&&initialHiddenColumns.includes(column.key)).map(column=>column.key)}}catch{return defaultTableLayout(columns)}});
@@ -125,7 +127,26 @@ function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys
  const resize=(column:TableColumn,value:number)=>setLayout(current=>({...current,widths:{...current.widths,[column.key]:tableColumnWidth(value,column)}}));
  const reset=(column:TableColumn)=>resize(column,column.width);
  const finish=()=>{drag.current=null;setResizing(false)};
- return <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={({active})=>setActiveColumn(String(active.id))} onDragCancel={()=>setActiveColumn(null)} onDragEnd={({active,over})=>{if(over)setLayout(current=>({...current,order:reorderTableColumns(current.order,String(active.id),String(over.id))}));setActiveColumn(null)}} accessibility={{screenReaderInstructions:{draggable:'按空格开始拖动列，左右方向键调整位置，空格确认，Escape取消。'}}}><LayerCard className={fillHeight?"h-full min-w-0 overflow-hidden p-0":"min-w-0 overflow-hidden p-0"}><TableFieldsDialog columns={columns} layout={layout} onChange={setLayout} open={fieldsOpen} onOpenChange={setFieldsOpen}/><div ref={scrollHost} className={fillHeight?"h-full overflow-x-auto":"overflow-x-auto"}>
+ // 可拆卸性质的能力：只露出 N 行时，卡片自身滚动，圆角与边框保持原样。
+ const [rowCapHeight,setRowCapHeight]=useState<number|undefined>(undefined);
+ useEffect(()=>{
+  if(!maxVisibleRows||!scrollHost.current){setRowCapHeight(undefined);return}
+  const host=scrollHost.current;
+  const measure=()=>{
+   const rows=host.querySelectorAll('tbody tr');
+   if(!rows.length){setRowCapHeight(undefined);return}
+   const last=rows[Math.min(maxVisibleRows,rows.length)-1];
+   if(!last)return;
+   const top=host.getBoundingClientRect().top;
+   const bottom=last.getBoundingClientRect().bottom;
+   if(bottom>top)setRowCapHeight(Math.ceil(bottom-top)+2);
+  };
+  measure();
+  const observer=new ResizeObserver(measure);
+  observer.observe(host);
+  return ()=>observer.disconnect();
+ },[maxVisibleRows,rows.length,layout]);
+ return <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={({active})=>setActiveColumn(String(active.id))} onDragCancel={()=>setActiveColumn(null)} onDragEnd={({active,over})=>{if(over)setLayout(current=>({...current,order:reorderTableColumns(current.order,String(active.id),String(over.id))}));setActiveColumn(null)}} accessibility={{screenReaderInstructions:{draggable:'按空格开始拖动列，左右方向键调整位置，空格确认，Escape取消。'}}}><LayerCard className={fillHeight?"h-full min-w-0 overflow-hidden p-0":"min-w-0 overflow-hidden p-0"}><TableFieldsDialog columns={columns} layout={layout} onChange={setLayout} open={fieldsOpen} onOpenChange={setFieldsOpen}/><div ref={scrollHost} className={fillHeight?"h-full overflow-x-auto":"overflow-x-auto"} style={rowCapHeight?{maxHeight:rowCapHeight,overflowY:"overlay" as React.CSSProperties["overflowY"]}:undefined}>
   <Table aria-label={label} layout="fixed" style={{width:visible.reduce((sum,c)=>sum+(layout.widths[c.key]??c.width),0),minWidth:'100%'}}
    className={`${configurableTableStyles.table}${fillHeight?' h-full':''}`}>
    <colgroup>{visible.map(c=><col key={c.key} style={{width:layout.widths[c.key]??c.width}}/>)}</colgroup>

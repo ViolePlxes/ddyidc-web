@@ -237,9 +237,12 @@ export function IntegratedProductCatalog() {
     }
     return seen;
   }, [linkedProducts]);
-  const modelProducts = modelFilter === "all"
-    ? linkedProducts
-    : linkedProducts.filter((item) => (item.catalogSpec?.processorModel?.trim() ?? "") === modelFilter);
+  // 没有「全部机型」：默认落在第一个分类上。
+  const firstModel = modelOptions.keys().next().value ?? "";
+  const activeModel = modelOptions.has(modelFilter) ? modelFilter : firstModel;
+  const modelProducts = activeModel
+    ? linkedProducts.filter((item) => (item.catalogSpec?.processorModel?.trim() ?? "") === activeModel)
+    : linkedProducts;
   const cpuOptions = useMemo(() => {
     const values = new Set<number>();
     for (const item of modelProducts) { const cores = specNumber(item.catalogSpec?.vcpu); if (cores > 0) values.add(cores); }
@@ -268,6 +271,8 @@ export function IntegratedProductCatalog() {
   // === 可拆卸：筛选 END ===
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredProducts.length / perPage)));
   const pageProducts = filteredProducts.slice((currentPage - 1) * perPage, currentPage * perPage);
+  // 可拆卸：开启规格筛选的分组用整表上下滑动，不分页。
+  const tableRows = showSpecFilterEnabled ? filteredProducts : pageProducts;
   // Keep a picked SKU configured even when it moves to another page (a height
   // change or `查看明细` can shrink the page size).
   const selectedProduct = linkedProducts.find((item) => item.id === selectedProductId && isAvailable(item));
@@ -332,8 +337,8 @@ export function IntegratedProductCatalog() {
                 <LayerCard className="grid gap-4 px-5 py-4">
                   <div><h2 className="text-lg font-semibold text-kumo-strong">机型</h2><p className="text-sm text-kumo-subtle">按处理器型号选择机型，下方规格表会同步筛选。</p></div>
                   <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }}>
-                    {[{ key: "all", title: "全部机型", caption: `${linkedProducts.length} 个规格` }, ...Array.from(modelOptions).map(([key, label]) => ({ key, title: label.split(" · ")[0], caption: label.split(" · ")[1] ?? label }))].map((item) => {
-                      const active = modelFilter === item.key;
+                    {Array.from(modelOptions).map(([key, label]) => ({ key, title: label.split(" · ")[0], caption: label.split(" · ")[1] ?? label })).map((item) => {
+                      const active = activeModel === item.key;
                       const cardClass = `flex h-[88px] w-full items-center gap-3 rounded-md border bg-kumo-base px-4 text-left transition-colors ${active ? "border-kumo-contrast" : "border-kumo-line hover:border-kumo-hairline hover:bg-kumo-elevated"}`;
                       return <button key={item.key} type="button" className={cardClass} aria-pressed={active} onClick={() => { setModelFilter(item.key); setCpuFilter("all"); setMemoryFilter("all"); setPage(1); }}>
                         <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-kumo-tint text-kumo-strong"><CpuIcon size={20} /></span>
@@ -369,7 +374,8 @@ export function IntegratedProductCatalog() {
                     productsQuery.isLoading || linkedProducts.length ? <Radio.Group aria-label="计算规格" value={product?.id ?? ""} onValueChange={setSelectedProductId} className="min-w-0">
                       <ConfigurableTable<CatalogProduct>
                         columns={catalogTableColumns}
-                        rows={productsQuery.isLoading ? [] : pageProducts}
+                        rows={productsQuery.isLoading ? [] : tableRows}
+                        maxVisibleRows={showSpecFilterEnabled ? 10 : undefined}
                         storageKey={`ddyidc-console-catalog-specs:${secondary?.id ?? selectedGroup}`}
                         label="计算规格"
                         loading={productsQuery.isLoading}
@@ -393,7 +399,7 @@ export function IntegratedProductCatalog() {
                   )}
                 </div>}
               {!product && linkedProducts.length ? <Banner title="当前规格暂无库存" description="请选择其他分类的可用规格。" /> : null}
-              {linkedProducts.length > perPage ? (
+              {!showSpecFilterEnabled && linkedProducts.length > perPage ? (
                 <div data-catalog-pagination className="flex flex-wrap items-center justify-end gap-3">
                   <Pagination page={currentPage} setPage={setPage} perPage={perPage} totalCount={linkedProducts.length} controls={desktop ? undefined : "simple"} />
                 </div>
