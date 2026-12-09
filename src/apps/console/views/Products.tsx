@@ -1,6 +1,6 @@
 import { Pagination } from "../../../shared/components/Pagination";
 import "../../../shared/styles/paper-ticket.css";
-import { LineFlag, lineTags } from "../../../shared/components/linePreset";
+import { LineFlag } from "../../../shared/components/linePreset";
 import "../../../shared/styles/mono-line.css";
 import { Badge } from "../../../shared/components/Badge";
 import { Badge as KumoBadge, type BadgeVariant, Banner, Button, InputGroup, LayerCard, Radio, Select } from "@cloudflare/kumo";
@@ -72,8 +72,8 @@ const FIELD_ROW = "flex min-w-0 flex-col gap-2 md:flex-row md:items-start md:gap
 const FIELD_LABEL = "shrink-0 text-sm font-medium text-kumo-subtle md:w-[6.5rem] md:text-base";
 
 
-function ProductCategories({ primaryGroups, selectedGroup, children, secondary, loading, productCounts, soldOutGroups, onPrimaryChange, onSecondaryChange }: {
-  primaryGroups: Map<string,string>; selectedGroup: string; children: ProductGroupSummary[]; secondary?: ProductGroupSummary; loading: boolean; productCounts?: Map<string, number>; soldOutGroups?: Set<string>; onPrimaryChange: (value:string)=>void; onSecondaryChange:(value:string)=>void;
+function ProductCategories({ primaryGroups, selectedGroup, children, secondary, loading, soldOutGroups, onPrimaryChange, onSecondaryChange }: {
+  primaryGroups: Map<string,string>; selectedGroup: string; children: ProductGroupSummary[]; secondary?: ProductGroupSummary; loading: boolean; soldOutGroups?: Set<string>; onPrimaryChange: (value:string)=>void; onSecondaryChange:(value:string)=>void;
 }) {
   const primaries = Array.from(primaryGroups, ([value, label]) => ({ value, label }));
   const skinClass = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("skin") === "05" ? "skin-mono" : "skin-ticket";
@@ -105,11 +105,9 @@ function ProductCategories({ primaryGroups, selectedGroup, children, secondary, 
           <div className="line">
             {children.map((group) => {
               const active = group.id === secondary?.id;
-              const count = productCounts?.get(group.id) ?? 0;
               const ribbon = group.badgeText?.trim();
               const soldOut = soldOutGroups?.has(group.id) ?? false;
-              const configured = (group.cardTags ?? "").split(",").map((item) => item.trim()).filter(Boolean);
-              const tags = configured.length ? configured.slice(0, 3) : lineTags(group.name, count);
+              const tags = (group.cardTags ?? "").split(",").map((item) => item.trim()).filter(Boolean).slice(0, 3);
               return (
                 <button key={group.id} type="button" aria-pressed={active} onClick={() => onSecondaryChange(group.id)} className={`line-box text-left ${active ? "active" : ""} ${soldOut ? "is_sellout" : ""}`}>
                   {ribbon ? (
@@ -223,15 +221,6 @@ export function IntegratedProductCatalog() {
   const specHost = useRef<HTMLDivElement>(null);
   // The page fills the pane, its content scrolls above the fixed checkout bar.
   const primaryGroups = useMemo(() => buildPrimaryGroups(products, groups), [groups, products]);
-  const productCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const product of products) {
-      const key = product.groupId ?? "";
-      if (!key) continue;
-      map.set(key, (map.get(key) ?? 0) + 1);
-    }
-    return map;
-  }, [products]);
   // 某组下所有商品都不可售时，卡片盖 SOLD OUT。
   const soldOutGroups = useMemo(() => {
     const totals = new Map<string, { total: number; available: number }>();
@@ -406,7 +395,7 @@ export function IntegratedProductCatalog() {
             </div>
           </div>
           <div className={`mx-auto flex w-full ${catalogContentWidth} min-w-0 flex-col gap-5 pt-5 pb-6`}>
-            <ProductCategories primaryGroups={primaryGroups} selectedGroup={selectedGroup} children={children} secondary={secondary} loading={productsQuery.isLoading} productCounts={productCounts} soldOutGroups={soldOutGroups}
+            <ProductCategories primaryGroups={primaryGroups} selectedGroup={selectedGroup} children={children} secondary={secondary} loading={productsQuery.isLoading} soldOutGroups={soldOutGroups}
               onPrimaryChange={selectPrimary}
               onSecondaryChange={selectSecondary} />
 
