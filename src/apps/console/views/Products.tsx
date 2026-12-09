@@ -243,6 +243,15 @@ export function IntegratedProductCatalog() {
   // 没有「全部机型」：默认落在第一个分类上。
   // 可拆卸：仅当后台给该二级分组打开了「展示规格筛选」时才渲染机型/规格。
   const showSpecFilterEnabled = secondary?.showSpecFilter === 1;
+  // 可拆卸：后台给该分组配置的字段显隐；空表示全部显示。
+  const hiddenSpecColumns = useMemo(() => {
+    const all = ["vcpu", "memory", "processor", "frequency", "defense", "upstream", "downstream", "stock", "system", "price"];
+    const raw = (secondary?.specFields ?? "").trim();
+    if (!raw) return [] as string[];
+    const enabled = new Set(raw.split(",").map((item) => item.trim()).filter(Boolean));
+    if (!enabled.size) return [] as string[];
+    return all.filter((key) => !enabled.has(key));
+  }, [secondary?.specFields]);
   const firstModel = modelOptions.keys().next().value ?? "";
   const activeModel = modelOptions.has(modelFilter) ? modelFilter : firstModel;
   // 机型筛选只对打开「展示规格筛选」的分组生效，其它分组保持全部商品（年付活动款等各有机型）。
@@ -384,6 +393,7 @@ export function IntegratedProductCatalog() {
                         columns={catalogTableColumns}
                         rows={productsQuery.isLoading ? [] : tableRows}
                         maxVisibleRows={showSpecFilterEnabled ? 10 : undefined}
+                        initialHiddenColumns={hiddenSpecColumns}
                         storageKey={`ddyidc-console-catalog-specs:${secondary?.id ?? selectedGroup}`}
                         label="计算规格"
                         loading={productsQuery.isLoading}

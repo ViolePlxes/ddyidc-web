@@ -94,6 +94,37 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
   const [enabled, setEnabled] = useState((group?.status ?? 1) === 1);
   // 可拆卸：展示规格筛选开关（仅二级分组可改；默认关闭）
   const [specFilter, setSpecFilter] = useState((group?.showSpecFilter ?? 0) === 1);
+  // 可拆卸：分组级商品字段显隐，默认全部开启。
+  const specFieldOptions: Array<{key: string; label: string}> = [
+    { key: "vcpu", label: "vCPU" },
+    { key: "memory", label: "内存" },
+    { key: "processor", label: "处理器型号" },
+    { key: "frequency", label: "处理器主频" },
+    { key: "defense", label: "基础防护" },
+    { key: "upstream", label: "上行带宽" },
+    { key: "downstream", label: "下行速率" },
+    { key: "stock", label: "库存数量" },
+    { key: "system", label: "系统" },
+    { key: "price", label: "参考价格" },
+  ];
+  const [specFields, setSpecFields] = useState<string[]>(() => {
+    const raw = (group?.specFields ?? "").trim();
+    if (!raw) return specFieldOptions.map((item) => item.key);
+    return raw.split(",").map((item) => item.trim()).filter(Boolean);
+  });
+  const specFieldsMutation = useMutation({
+    mutationFn: async (next: string[]) => {
+      if (!group) throw new Error("先保存分组再调整字段");
+      const fields = next.length === specFieldOptions.length ? [] : next;
+      await adminRequest.put(`/products/groups/${group.id}/spec-fields`, { fields });
+      return fields;
+    },
+    onSuccess: async (fields) => {
+      setNotice(fields.length ? "已保存字段显隐" : "已恢复全部字段");
+      await client.invalidateQueries({ queryKey: ["admin", "product-groups"] });
+      await client.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
   const specFilterMutation = useMutation({
     mutationFn: async (next: boolean) => {
       if (!group) throw new Error("先保存分组再开启");
@@ -141,6 +172,14 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     {group && group.parentId !== "0" ? (
       <Switch label="展示规格筛选（机型 / CPU / 内存）" checked={specFilter} disabled={specFilterMutation.isPending}
         onCheckedChange={(next) => specFilterMutation.mutate(next)} />
+    ) : null}
+    {group && group.parentId !== "0" ? (
+      <div className="grid gap-2">
+        <span className="text-sm text-kumo-subtle">展示的商品字段（默认全部开启）</span>
+        <Checkbox.Group value={specFields} onValueChange={(next) => { setSpecFields(next); specFieldsMutation.mutate(next); }} className="flex flex-wrap gap-x-4 gap-y-2">
+          {specFieldOptions.map((item) => <Checkbox.Item key={item.key} value={item.key} label={item.label} />)}
+        </Checkbox.Group>
+      </div>
     ) : null}
     <div className="flex w-full flex-wrap items-center gap-2">
       <Input size="base" className="w-60" aria-label="分类徽标文字" value={badgeText} maxLength={16} placeholder="分类徽标文字（留空则不显示）" onChange={(e) => { setBadgeText(e.target.value); dirty(name, icon, enabled, e.target.value); }} />

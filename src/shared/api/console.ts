@@ -36,6 +36,8 @@ export interface ProductGroupSummary {
   badgeAppearance?: string;
   /** 可拆卸：分组开启后订购页渲染机型/规格筛选（后台开关，默认关闭）。 */
   showSpecFilter?: number;
+  /** 可拆卸：分组级字段显隐，逗号分隔；空表示全部显示。 */
+  specFields?: string;
 }
 
 export interface ProductSpec {
