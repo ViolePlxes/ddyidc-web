@@ -60,8 +60,10 @@ function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys
  const visible=layout.order.map(key=>columns.find(c=>c.key===key)).filter((c):c is TableColumn=>Boolean(c&&(c.required||!layout.hidden.includes(c.key))));
  // Pin only the outer columns, so a narrow viewport keeps the name and price
  // visible while the middle columns scroll inside the table container.
+ // 可拆卸：启用行数上限时表格只纵向滚动，冻结列的竖线不参与，避免滚动时闪现。
+ const edgesEnabled=stickyEdges&&!maxVisibleRows;
  const pinnedEdge=(index:number):"left"|"right"|undefined=>{
-  if(!stickyEdges||visible.length<2)return undefined;
+  if(!edgesEnabled||visible.length<2)return undefined;
   if(index===0)return "left";
   if(index===visible.length-1)return "right";
   return undefined;
@@ -74,7 +76,7 @@ function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys
  const [edgesClipped,setEdgesClipped]=useState(false);
  const edgeState=useRef({start:true,end:false});
  const [edgeVisible,setEdgeVisible]=useState({start:true,end:false});
- const edgesKey=stickyEdges?`${visible.map(c=>`${c.key}:${layout.widths[c.key]??c.width}`).join("|")}`:"";
+ const edgesKey=edgesEnabled?`${visible.map(c=>`${c.key}:${layout.widths[c.key]??c.width}`).join("|")}`:"";
  const measureEdges=()=>{
   const node=scrollHost.current;
   if(!node)return;
@@ -88,23 +90,23 @@ function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys
   setEdgesClipped(clipped);
  };
  useLayoutEffect(()=>{
-  if(!stickyEdges){setEdgesClipped(false);return}
+  if(!edgesEnabled){setEdgesClipped(false);return}
   measureEdges();
- },[edgesKey,stickyEdges]);
+ },[edgesKey,edgesEnabled]);
  useEffect(()=>{
   const node=scrollHost.current;
-  if(!stickyEdges||!node)return;
+  if(!edgesEnabled||!node)return;
   const measure=()=>measureEdges();
   const observer=new ResizeObserver(measure);
   observer.observe(node);
   node.addEventListener("scroll",measure,{passive:true});
   return ()=>{observer.disconnect();node.removeEventListener("scroll",measure)};
- },[stickyEdges]);
+ },[edgesEnabled]);
  // Middle columns scroll with a plain mouse wheel: vertical wheel input moves
  // the table sideways, while the page still scrolls at the horizontal edges.
  useEffect(()=>{
   const node=scrollHost.current;
-  if(!stickyEdges||!node)return;
+  if(!edgesEnabled||!node)return;
   const onWheel=(event:WheelEvent)=>{
    if(event.ctrlKey||event.shiftKey)return;
    const max=node.scrollWidth-node.clientWidth;
@@ -117,7 +119,7 @@ function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys
   };
   node.addEventListener("wheel",onWheel,{passive:false});
   return ()=>node.removeEventListener("wheel",onWheel);
- },[stickyEdges]);
+ },[edgesEnabled]);
  const edgeDivider=(side:"left"|"right"|undefined)=>{
   if(!edgesClipped||!side)return "";
   if(side==="left"&&edgeVisible.start)return "";
@@ -142,13 +144,17 @@ function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys
    if(bottom>top)setRowCapHeight(Math.ceil(bottom-top)+2);
   };
   measure();
-  const observer=new ResizeObserver(measure);
+  const remeasure=()=>{measure()};
+  window.addEventListener("resize",remeasure);
+  window.visualViewport?.addEventListener("resize",remeasure);
+  const observer=new ResizeObserver(remeasure);
   observer.observe(host);
-  return ()=>observer.disconnect();
+  return ()=>{observer.disconnect();window.removeEventListener("resize",remeasure);window.visualViewport?.removeEventListener("resize",remeasure)};
  },[maxVisibleRows,rows.length,layout]);
- return <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={({active})=>setActiveColumn(String(active.id))} onDragCancel={()=>setActiveColumn(null)} onDragEnd={({active,over})=>{if(over)setLayout(current=>({...current,order:reorderTableColumns(current.order,String(active.id),String(over.id))}));setActiveColumn(null)}} accessibility={{screenReaderInstructions:{draggable:'按空格开始拖动列，左右方向键调整位置，空格确认，Escape取消。'}}}><LayerCard className={fillHeight?"h-full min-w-0 overflow-hidden p-0":"min-w-0 overflow-hidden p-0"}><TableFieldsDialog columns={columns} layout={layout} onChange={setLayout} open={fieldsOpen} onOpenChange={setFieldsOpen}/><div ref={scrollHost} className={fillHeight?"h-full overflow-x-auto":"overflow-x-auto"} style={rowCapHeight?{maxHeight:rowCapHeight,overflowY:"overlay" as React.CSSProperties["overflowY"]}:undefined}>
-  <Table aria-label={label} layout="fixed" style={{width:visible.reduce((sum,c)=>sum+(layout.widths[c.key]??c.width),0),minWidth:'100%'}}
-   className={`${configurableTableStyles.table}${fillHeight?' h-full':''}`}>
+ return <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={({active})=>setActiveColumn(String(active.id))} onDragCancel={()=>setActiveColumn(null)} onDragEnd={({active,over})=>{if(over)setLayout(current=>({...current,order:reorderTableColumns(current.order,String(active.id),String(over.id))}));setActiveColumn(null)}} accessibility={{screenReaderInstructions:{draggable:'按空格开始拖动列，左右方向键调整位置，空格确认，Escape取消。'}}}><LayerCard className={(fillHeight?"h-full min-w-0 overflow-hidden p-0":"min-w-0 overflow-hidden p-0")+" relative"}><TableFieldsDialog columns={columns} layout={layout} onChange={setLayout} open={fieldsOpen} onOpenChange={setFieldsOpen}/>
+<div ref={scrollHost} className={(fillHeight?"h-full overflow-x-auto":"overflow-x-auto")+((maxVisibleRows&&rowCapHeight)?" [scrollbar-width:thin] [scrollbar-color:#cbd5e1_transparent] hover:[scrollbar-color:#8b98a9_transparent]! focus-within:[scrollbar-color:#8b98a9_transparent]!":"")} style={rowCapHeight?{maxHeight:rowCapHeight,overflowY:"auto",overflowX:"auto",overscrollBehavior:"contain"}:undefined}>
+  <Table aria-label={label} layout={maxVisibleRows?"auto":"fixed"} style={maxVisibleRows?{width:'100%'}:{width:visible.reduce((sum,c)=>sum+(layout.widths[c.key]??c.width),0),minWidth:'100%'}}
+   className={`${configurableTableStyles.table}${fillHeight?' h-full':''}${maxVisibleRows&&rowCapHeight?' [&_th]:sticky [&_th]:top-0 [&_th]:z-30':''}`}>
    <colgroup>{visible.map(c=><col key={c.key} style={{width:layout.widths[c.key]??c.width}}/>)}</colgroup>
    <SortableContext items={visible.map(c=>c.key)} strategy={horizontalListSortingStrategy}><Table.Header><Table.Row>{visible.map((column,index)=><TableColumnHead key={column.key} column={column} sticky={pinnedEdge(index)} edgeClassName={edgeDivider(pinnedEdge(index))} actionsAfterLabel={index===0&&fieldButtonAfterLabel} actions={index===0?<Button size="xs" variant="secondary" icon={<PencilSimpleIcon/>} aria-haspopup="dialog" aria-expanded={fieldsOpen} onClick={()=>setFieldsOpen(true)}>字段</Button>:<span className="ml-auto inline-flex shrink-0 opacity-0 group-hover/header:opacity-100 group-focus-within/header:opacity-100 has-data-popup-open:opacity-100"><DropdownMenu><DropdownMenu.Trigger render={<Button variant="ghost" size="xs" shape="square" aria-label={`${column.label}字段选项`} icon={<DotsThreeVerticalIcon/>}/>}/><DropdownMenu.Content><DropdownMenu.Item onClick={()=>reset(column)}>恢复本列宽度</DropdownMenu.Item>{!column.required?<DropdownMenu.Item onClick={()=>setLayout(current=>({...current,hidden:[...current.hidden,column.key]}))}>隐藏字段</DropdownMenu.Item>:null}</DropdownMenu.Content></DropdownMenu></span>}>
     {index<visible.length-1?<div role="separator" aria-orientation="vertical" aria-label={`调整${column.label}列宽`} aria-valuemin={column.min} aria-valuemax={maxTableColumnWidth} aria-valuenow={Math.round(layout.widths[column.key]??column.width)} tabIndex={0}
@@ -162,5 +168,6 @@ function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys
    </TableColumnHead>)}</Table.Row></Table.Header></SortableContext>
    <Table.Body>{loading?Array.from({length:10},(_,index)=><Table.Row key={`loading-${index}`} aria-hidden="true">{visible.map((c,index)=><Table.Cell key={c.key} sticky={pinnedEdge(index)} className={edgeDivider(pinnedEdge(index))}><span className="block h-4 w-2/3 animate-pulse rounded-sm bg-kumo-overlay motion-reduce:animate-none"/></Table.Cell>)}</Table.Row>):rows.length?rows.map(row=><Fragment key={rowKey(row)}><Table.Row {...rowProps?.(row)} className={`group ${rowProps?.(row).className??''}`}>{visible.map((c,index)=><Table.Cell key={c.key} sticky={pinnedEdge(index)} className={`min-w-0 overflow-hidden whitespace-nowrap ${edgeDivider(pinnedEdge(index))}`}>{renderCell(row,c.key)}</Table.Cell>)}</Table.Row>{expandedRowKey===rowKey(row)&&renderExpandedRow?<Table.Row><Table.Cell colSpan={visible.length} className="bg-kumo-recessed p-0!">{renderExpandedRow(row)}</Table.Cell></Table.Row>:null}</Fragment>):<Table.Row><Table.Cell colSpan={visible.length} className="h-32! text-center text-kumo-subtle">{emptyContent??'未找到记录'}</Table.Cell></Table.Row>}</Table.Body>
   </Table>
- </div></LayerCard>{createPortal(<DragOverlay dropAnimation={window.matchMedia('(prefers-reduced-motion: reduce)').matches?null:{duration:250,easing:'ease'}}>{activeColumn?<TableColumnPreview label={columns.find(c=>c.key===activeColumn)?.label??''}/>:null}</DragOverlay>,document.body)}</DndContext>;
+ </div>
+</LayerCard>{createPortal(<DragOverlay dropAnimation={window.matchMedia('(prefers-reduced-motion: reduce)').matches?null:{duration:250,easing:'ease'}}>{activeColumn?<TableColumnPreview label={columns.find(c=>c.key===activeColumn)?.label??''}/>:null}</DragOverlay>,document.body)}</DndContext>;
 }
