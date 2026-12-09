@@ -1,8 +1,11 @@
 import { Pagination } from "../../../shared/components/Pagination";
+import "../../../shared/styles/paper-ticket.css";
+import { LineFlag, lineTags } from "../../../shared/components/linePreset";
+import "../../../shared/styles/mono-line.css";
 import { Badge } from "../../../shared/components/Badge";
 import { Badge as KumoBadge, type BadgeVariant, Banner, Button, InputGroup, LayerCard, Radio, Select } from "@cloudflare/kumo";
 
-import { ArrowRightIcon, CpuIcon, MinusIcon, PackageIcon, PlusIcon, ShoppingCartIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, MinusIcon, PackageIcon, PlusIcon, ShoppingCartIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { type CatalogProduct, type ProductGroupSummary, type ProductSummary } from "../../../shared/api/console";
@@ -18,7 +21,6 @@ import { useCatalogDesktopLayout } from "../../../shared/hooks/useMediaQuery";
 import { ProductConfig } from "../../../shared/components/ProductConfig";
 import { LabeledSelect } from "../../../shared/components/AiModelFilterBar";
 import { scrollToProductStep } from "../../../shared/components/ProductSteps";
-import { Tabs } from "../../../shared/components/Tabs";
 import { useOrderPage, useProduct, useProducts } from "../../../shared/hooks/useConsoleData";
 import { cycleLabels } from "../../../shared/utils/format";
 
@@ -65,29 +67,70 @@ export function categoryLabel(name: string, group?: ProductGroupSummary) {
   );
 }
 
-export function ProductCategories({ primaryGroups, primaryGroupBadges, selectedGroup, children, secondary, loading, onPrimaryChange, onSecondaryChange }: {
-  primaryGroups: Map<string,string>; primaryGroupBadges?: Map<string,ProductGroupSummary>; selectedGroup: string; children: ProductGroupSummary[]; secondary?: ProductGroupSummary; loading: boolean; onPrimaryChange: (value:string)=>void; onSecondaryChange:(value:string)=>void;
-}) {
- // One control for both breakpoints: Kumo's own horizontal overflow (scroll
- // buttons + drag on desktop, native touch scroll on phones). The wrapper only
- // constrains width so Kumo can detect the overflow.
- const rows = [
-  { key: "primary", label: "一级分类", value: selectedGroup, onChange: onPrimaryChange, tabs: Array.from(primaryGroups, ([value, label]) => ({ value, label: categoryLabel(label, primaryGroupBadges?.get(value)) })) },
-  { key: "secondary", label: "二级分类", value: secondary?.id ?? "", onChange: onSecondaryChange, tabs: children.map((group) => ({ value: group.id, label: categoryLabel(group.name, group) })) },
- ];
- return (<LayerCard className="grid min-w-0 gap-3 px-4 py-3" aria-label="产品分类">
-  {rows.map((row) => (
-   <div key={row.key} className="flex min-w-0 flex-col gap-1 md:flex-row md:items-center md:gap-3">
-    <strong className="shrink-0 whitespace-nowrap text-sm font-medium md:text-base">{row.label}</strong>
-    <div className="min-w-0 flex-1">
-     {row.key === "secondary" && !children.length
-      ? <span className="text-sm text-kumo-subtle">{loading ? "正在加载分类…" : "当前一级分类暂无二级分类，请切换其他分类。"}</span>
-      : <Tabs aria-label={row.label} variant="segmented" tabs={row.tabs} value={row.value} onValueChange={row.onChange} />}
-    </div>
-   </div>
-  ))}
- </LayerCard>); }
+export // 统一的版式线：左列固定标签宽，右列内容（卡片 / 选择框）都从同一条竖线开始。
+const FIELD_ROW = "flex min-w-0 flex-col gap-2 md:flex-row md:items-start md:gap-x-3";
+const FIELD_LABEL = "shrink-0 text-sm font-medium text-kumo-subtle md:w-[6.5rem] md:text-base";
 
+
+function ProductCategories({ primaryGroups, selectedGroup, children, secondary, loading, productCounts, soldOutGroups, onPrimaryChange, onSecondaryChange }: {
+  primaryGroups: Map<string,string>; selectedGroup: string; children: ProductGroupSummary[]; secondary?: ProductGroupSummary; loading: boolean; productCounts?: Map<string, number>; soldOutGroups?: Set<string>; onPrimaryChange: (value:string)=>void; onSecondaryChange:(value:string)=>void;
+}) {
+  const primaries = Array.from(primaryGroups, ([value, label]) => ({ value, label }));
+  const skinClass = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("skin") === "05" ? "skin-mono" : "skin-ticket";
+  return (
+    <section className={`${skinClass} grid min-w-0 gap-y-4 pb-12 pt-8`} aria-label="产品分类">
+      {/* 一级分类：标签与按钮分列，保证下方卡片左边缘与按钮左边缘对齐 */}
+      <div className={FIELD_ROW + " md:items-center"}>
+        <strong className={FIELD_LABEL}>地区类型：</strong>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {primaries.map((item) => {
+          const active = item.value === selectedGroup;
+          return (
+            <button key={item.value} type="button" aria-pressed={active} onClick={() => onPrimaryChange(item.value)} className={`relative cursor-pointer whitespace-nowrap rounded-sm px-6 py-2.5 text-sm font-medium transition-colors md:text-base ${active ? "bg-kumo-brand text-kumo-inverse" : "bg-kumo-tint/60 text-kumo-strong hover:bg-kumo-tint"}`}>
+              {item.label}
+              {active ? <span aria-hidden className="absolute bottom-0 left-1/2 size-0 -translate-x-1/2 translate-y-1/2 border-x-[6px] border-t-[6px] border-x-transparent border-t-kumo-brand" /> : null}
+            </button>
+          );
+        })}
+        </div>
+      </div>
+
+      <div className="my-8 border-t border-[#ded5c2]" aria-hidden />
+
+      {/* 二级分类：线路卡片（国旗 + 名称 + 标签 + 角标） */}
+      <div className={FIELD_ROW}>
+        <strong className={FIELD_LABEL}>线路：</strong>
+        <div className="min-w-0 flex-1">
+        {children.length ? (
+          <div className="line">
+            {children.map((group) => {
+              const active = group.id === secondary?.id;
+              const count = productCounts?.get(group.id) ?? 0;
+              const ribbon = group.badgeText?.trim();
+              const soldOut = soldOutGroups?.has(group.id) ?? false;
+              const configured = (group.cardTags ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+              const tags = configured.length ? configured.slice(0, 3) : lineTags(group.name, count);
+              return (
+                <button key={group.id} type="button" aria-pressed={active} onClick={() => onSecondaryChange(group.id)} className={`line-box text-left ${active ? "active" : ""} ${soldOut ? "is_sellout" : ""}`}>
+                  {ribbon ? (
+                    <span className={`absolute -right-px -top-px px-2 py-0.5 text-xs font-medium text-kumo-inverse ${group.badgeVariant === "warning" ? "bg-kumo-warning" : group.badgeVariant === "success" ? "bg-kumo-success" : "bg-kumo-danger"}`}>{ribbon}</span>
+                  ) : null}
+                  <div className="line-title"><LineFlag name={group.name} /><span className="ml-2">{group.name}</span></div>
+                  <span className="line-desc">
+                    {tags.map((tag) => (
+                      <span key={tag} className="line-desc-item"><i />{tag}</span>
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : <span className="text-sm text-kumo-subtle">{loading ? "正在加载分类…" : "当前一级分类暂无二级分类，请切换其他分类。"}</span>}
+        </div>
+      </div>
+    </section>
+  );
+}
 function PublicProductCatalog() {
   const query = useProducts();
   const products = query.data?.items ?? [];
@@ -180,11 +223,30 @@ export function IntegratedProductCatalog() {
   const specHost = useRef<HTMLDivElement>(null);
   // The page fills the pane, its content scrolls above the fixed checkout bar.
   const primaryGroups = useMemo(() => buildPrimaryGroups(products, groups), [groups, products]);
-  const primaryGroupBadges = useMemo(() => {
-    const map = new Map<string, ProductGroupSummary>();
-    for (const group of groups) if (group.parentId === "0") map.set(group.id, group);
+  const productCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const product of products) {
+      const key = product.groupId ?? "";
+      if (!key) continue;
+      map.set(key, (map.get(key) ?? 0) + 1);
+    }
     return map;
-  }, [groups]);
+  }, [products]);
+  // 某组下所有商品都不可售时，卡片盖 SOLD OUT。
+  const soldOutGroups = useMemo(() => {
+    const totals = new Map<string, { total: number; available: number }>();
+    for (const product of products) {
+      const key = product.groupId ?? "";
+      if (!key) continue;
+      const entry = totals.get(key) ?? { total: 0, available: 0 };
+      entry.total += 1;
+      if (isAvailable(product)) entry.available += 1;
+      totals.set(key, entry);
+    }
+    const sold = new Set<string>();
+    for (const [key, entry] of totals) if (entry.total > 0 && entry.available === 0) sold.add(key);
+    return sold;
+  }, [products]);
   const selectedGroup = primaryGroups.has(selectedGroupId) ? selectedGroupId : (primaryGroups.keys().next().value ?? "all");
   const children = secondaryGroups(groups, selectedGroup);
   const secondary = children.find((group) => group.id === selectedSecondaryId) ?? children[0];
@@ -344,43 +406,46 @@ export function IntegratedProductCatalog() {
             </div>
           </div>
           <div className={`mx-auto flex w-full ${catalogContentWidth} min-w-0 flex-col gap-5 pt-5 pb-6`}>
-            <ProductCategories primaryGroups={primaryGroups} primaryGroupBadges={primaryGroupBadges} selectedGroup={selectedGroup} children={children} secondary={secondary} loading={productsQuery.isLoading}
+            <ProductCategories primaryGroups={primaryGroups} selectedGroup={selectedGroup} children={children} secondary={secondary} loading={productsQuery.isLoading} productCounts={productCounts} soldOutGroups={soldOutGroups}
               onPrimaryChange={selectPrimary}
               onSecondaryChange={selectSecondary} />
 
             <section id="catalog-specifications" className="grid min-w-0 scroll-mt-4 gap-4">
-              {/* 可拆卸：机型卡片（沿用「操作系统」样式）+ 规格筛选 */}
+              {/* 可拆卸：机型卡片（05 极简线框皮肤，与线路卡片同尺寸同排布） */}
               {showSpecFilterEnabled && modelOptions.size > 1 ? (
-                <LayerCard className="grid gap-4 px-5 py-4">
-                  <div><h2 className="text-lg font-semibold text-kumo-strong">机型</h2><p className="text-sm text-kumo-subtle">按处理器型号选择机型，下方规格表会同步筛选。</p></div>
-                  <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }}>
-                    {Array.from(modelOptions).map(([key, meta]) => ({ key, title: meta.title, caption: meta.caption })).map((item) => {
-                      const active = activeModel === item.key;
-                      const cardClass = `flex h-[88px] w-full items-center gap-3 rounded-md border bg-kumo-base px-4 text-left transition-colors ${active ? "border-kumo-contrast" : "border-kumo-line hover:border-kumo-hairline hover:bg-kumo-elevated"}`;
-                      return <button key={item.key} type="button" className={cardClass} aria-pressed={active} onClick={() => { setModelFilter(item.key); setCpuFilter("all"); setMemoryFilter("all"); setPage(1); }}>
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-kumo-tint text-kumo-strong"><CpuIcon size={20} /></span>
-                        <span className="grid min-w-0 gap-0.5">
-                          <span className="truncate text-base font-medium text-kumo-strong">{item.title}</span>
-                          <span className={`truncate text-sm ${active ? "text-kumo-strong" : "text-kumo-subtle"}`}>{item.caption}</span>
-                        </span>
-                      </button>;
-                    })}
+                <div className={`skin-mono ${FIELD_ROW} border-t border-[#ded5c2] pb-10 pt-12`}>
+                  <strong className={FIELD_LABEL}>机型：</strong>
+                  <div className="min-w-0 flex-1">
+                    <div className="line">
+                      {Array.from(modelOptions).map(([key, meta]) => ({ key, title: meta.title, caption: meta.caption })).map((item) => {
+                        const active = activeModel === item.key;
+                        return (
+                          <button key={item.key} type="button" aria-pressed={active} className={`line-box text-left ${active ? "active" : ""}`} onClick={() => { setModelFilter(item.key); setCpuFilter("all"); setMemoryFilter("all"); setPage(1); }}>
+                            <div className="line-title">{item.title}</div>
+                            <span className="line-desc">
+                              <span className="line-desc-item"><i />{item.caption}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </LayerCard>
-              ) : null}
-              {/* 可拆卸：规格（CPU / 内存），沿用边缘AI「模型原厂」筛选的控件样式；仅 kkidc 商品 */}
-              {showSpecFilterEnabled ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="shrink-0 text-base font-medium text-kumo-strong">规格：</span>
-                  <LabeledSelect label="CPU" className="w-40" value={cpuFilter}
-                    items={{ all: "全部", ...Object.fromEntries(cpuOptions.map((value) => [String(value), `${value} 核`])) }}
-                    onChange={(next) => { setCpuFilter(next); setPage(1); }} />
-                  <LabeledSelect label="内存" className="w-40" value={memoryFilter}
-                    items={{ all: "全部", ...Object.fromEntries(memoryOptions.map((value) => [String(value), `${value} G`])) }}
-                    onChange={(next) => { setMemoryFilter(next); setPage(1); }} />
                 </div>
               ) : null}
-              <h2 className="text-lg font-semibold text-kumo-strong">计算规格</h2>
+              {/* 计算规格标题 + 右侧规格筛选：与卡片同一条左边线（标签列留空） */}
+              <div className={`${FIELD_ROW} items-center${showSpecFilterEnabled && modelOptions.size > 1 ? " border-t border-[#ded5c2] pt-12" : ""}`}>
+                <h2 className="text-lg font-semibold text-kumo-strong">计算规格</h2>
+                  {showSpecFilterEnabled ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <LabeledSelect label="CPU" className="w-40" value={cpuFilter}
+                        items={{ all: "全部", ...Object.fromEntries(cpuOptions.map((value) => [String(value), `${value} 核`])) }}
+                        onChange={(next) => { setCpuFilter(next); setPage(1); }} />
+                      <LabeledSelect label="内存" className="w-40" value={memoryFilter}
+                        items={{ all: "全部", ...Object.fromEntries(memoryOptions.map((value) => [String(value), `${value} G`])) }}
+                        onChange={(next) => { setMemoryFilter(next); setPage(1); }} />
+                    </div>
+                  ) : null}
+              </div>
               {catalogIssue || categoryIssue || productsQuery.error ? (<div className="grid gap-3"><Banner variant="error"
                 title={productsQuery.error ? "商品目录加载失败" : "商品目录暂不可用"}
                 description={"未能确认当前分类的可选商品，请重新加载；仍无法显示时，可将诊断信息提供给客服。" + diagnosticNotice}

@@ -112,6 +112,11 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     if (!raw) return specFieldOptions.map((item) => item.key);
     return raw.split(",").map((item) => item.trim()).filter(Boolean);
   });
+  // 线路卡片标签草稿（最多 3 条）
+  const [cardTagsDraft, setCardTagsDraft] = useState<string[]>(() => {
+    const raw = (group?.cardTags ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+    return [raw[0] ?? "", raw[1] ?? "", raw[2] ?? ""];
+  });
   const specFieldsMutation = useMutation({
     mutationFn: async (next: string[]) => {
       if (!group) throw new Error("先保存分组再调整字段");
@@ -121,6 +126,19 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     },
     onSuccess: async (fields) => {
       setNotice(fields.length ? "已保存字段显隐" : "已恢复全部字段");
+      await client.invalidateQueries({ queryKey: ["admin", "product-groups"] });
+      await client.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
+
+  // 可拆卸：线路卡片详情（最多 3 条标签），留空则前台回退内置文案
+  const cardDetailMutation = useMutation({
+    mutationFn: async (tags: string[]) => {
+      if (!group) throw new Error("先保存分组再调整卡片标签");
+      await adminRequest.put(`/products/groups/${group.id}/card-detail`, { tags });
+    },
+    onSuccess: async () => {
+      setNotice("已保存卡片标签");
       await client.invalidateQueries({ queryKey: ["admin", "product-groups"] });
       await client.invalidateQueries({ queryKey: ["products"] });
     },
@@ -172,6 +190,24 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     {group && group.parentId !== "0" ? (
       <Switch label="展示规格筛选（机型 / CPU / 内存）" checked={specFilter} disabled={specFilterMutation.isPending}
         onCheckedChange={(next) => specFilterMutation.mutate(next)} />
+    ) : null}
+    {group && group.parentId !== "0" ? (
+      <div className="grid gap-2">
+        <span className="text-sm text-kumo-subtle">线路卡片标签（最多 3 条，留空则使用内置文案）</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {cardTagsDraft.map((value, index) => (
+            <Input key={index} size="base" className="w-48" maxLength={20} value={value}
+              aria-label={`卡片标签 ${index + 1}`}
+              placeholder={`标签 ${index + 1}（可留空）`}
+              onChange={(e) => {
+                const next = [...cardTagsDraft];
+                next[index] = e.target.value;
+                setCardTagsDraft(next);
+              }}
+              onBlur={() => cardDetailMutation.mutate(cardTagsDraft.map((item) => item.trim()).filter(Boolean))} />
+          ))}
+        </div>
+      </div>
     ) : null}
     {group && group.parentId !== "0" ? (
       <div className="grid gap-2">

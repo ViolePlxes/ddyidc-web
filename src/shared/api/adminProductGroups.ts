@@ -15,6 +15,7 @@ export interface ProductGroup {
   showSpecFilter?: number;
   /** 可拆卸：分组级字段显隐，逗号分隔；空表示全部显示 */
   specFields?: string;
+  cardTags?: string;
   productCount: number;
 }
 
@@ -50,5 +51,6 @@ export const adminProductGroupsApi = {
   hidden: (id: string, hidden: boolean) => unwrap(adminRequest.put<ApiEnvelope<{ hidden: number }>>(`/product-groups/${id}/hidden`, { hidden: hidden ? 1 : 0 })),
   sort: (parentId: string, ids: string[]) => unwrap(adminRequest.put<ApiEnvelope<{ sorted: boolean }>>("/product-groups/sort", { parentId, ids })),
   moveGroup: (id: string, targetParentId: string, targetIds: string[], sourceIds: string[]) => unwrap(adminRequest.put<ApiEnvelope<{ moved: boolean }>>("/product-groups/move", { id, targetParentId, targetIds, sourceIds })),
+  cardDetail: (id: string, tags: string[]) => unwrap(adminRequest.put<ApiEnvelope<{ cardTags: string[] }>>(`/products/groups/${id}/card-detail`, { tags })),
   moveProducts: (ids: string[], targetGroupId: string) => unwrap(adminRequest.put<ApiEnvelope<{ moved: boolean }>>("/products/move-group", { ids, targetGroupId })),
 };

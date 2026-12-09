@@ -38,6 +38,7 @@ export interface ProductGroupSummary {
   showSpecFilter?: number;
   /** 可拆卸：分组级字段显隐，逗号分隔；空表示全部显示。 */
   specFields?: string;
+  cardTags?: string;
 }
 
 export interface ProductSpec {

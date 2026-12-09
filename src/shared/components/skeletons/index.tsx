@@ -114,31 +114,39 @@ export function ProductCatalogSkeleton() {
 }
 
 export function ProductConfigSkeleton({ externalBill = false }: { externalBill?: boolean }) {
-  return (
-    <div className={`grid min-w-0 items-start gap-6 ${externalBill ? "" : "xl:grid-cols-[minmax(0,1fr)_22rem]"}`} role="status" aria-label="正在加载商品配置">
-      <div className="grid gap-5">
-        {!externalBill ? <LayerCard className=" grid min-h-28 gap-3 px-5 py-4" aria-hidden="true">
-          <SkeletonLine className="h-6 w-32" />
-          <SkeletonLine className="h-4 w-24" />
-          <SkeletonLine className="h-4 w-2/3" />
-        </LayerCard> : null}
-        {Array.from({ length: 4 }, (_, index) => (
-          <LayerCard key={index} className=" grid gap-4 px-5 py-4 md:grid-cols-[8rem_minmax(0,1fr)] md:items-center" aria-hidden="true">
-            <SkeletonLine className="h-6 w-32" />
-            <SkeletonLine className="h-9 w-full" />
-          </LayerCard>
-        ))}
-        {[0, 1].map((index) => <LayerCard key={index} className=" grid gap-4 px-5 py-4" aria-hidden="true">
-          <SkeletonLine className="h-6 w-32" />
-          <SkeletonLine className="h-9 w-full" />
-          <SkeletonLine className="h-9 w-full" />
-        </LayerCard>)}
-      </div>
-      {!externalBill ? <ProductBillSkeleton /> : null}
-    </div>
-  );
+	return (
+		<div className={`grid min-w-0 items-start gap-6 ${externalBill ? "" : "xl:grid-cols-[minmax(0,1fr)_22rem]"}`} role="status" aria-label="正在加载商品配置">
+			<div className="grid gap-5">
+				{!externalBill ? (
+					<section className="grid gap-3 border-t border-kumo-line py-12" aria-hidden="true">
+						<SkeletonLine className="h-6 w-32" />
+						<SkeletonLine className="h-4 w-24" />
+						<SkeletonLine className="h-4 w-2/3" />
+					</section>
+				) : null}
+				{Array.from({ length: 4 }, (_, index) => (
+					<section key={index} className="grid gap-3 border-t border-kumo-line py-12" aria-hidden="true">
+						<div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-8">
+							<div className="md:w-52 md:shrink-0 md:pt-1.5">
+								<SkeletonLine className="h-6 w-32" />
+								<SkeletonLine className="mt-2 h-4 w-40" />
+							</div>
+							<div className="min-w-0 w-full flex-1">
+								<SkeletonLine className="h-9 w-full" />
+							</div>
+						</div>
+					</section>
+				))}
+				<section className="grid gap-4 border-t border-kumo-line py-12" aria-hidden="true">
+					<SkeletonLine className="h-6 w-32" />
+					<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+						{Array.from({ length: 6 }, (_, index) => <SkeletonLine key={index} className="h-[88px] w-full" />)}
+					</div>
+				</section>
+			</div>
+		</div>
+	);
 }
-
 export type SkeletonKind = "products" | "catalog";
 
 export function ContentSkeleton({ kind }: { kind: SkeletonKind }) {

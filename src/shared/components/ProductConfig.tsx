@@ -774,11 +774,11 @@ const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey ||
       >
         <div className="grid gap-5">
         {regionOption && isAdjustableOption(regionOption) && configurationVisible(regionOption, effectiveSelection) ? (
-          <LayerCard id={anchor(`option-${regionOption.id}`)} className="scroll-mt-4 grid min-w-0 gap-4 px-5 py-4">
+          <section id={anchor(`option-${regionOption.id}`)} className="scroll-mt-4 grid min-w-0 gap-3 border-t border-kumo-line py-12">
             <div><h2 className="text-lg font-semibold text-kumo-strong">区域</h2><p className="text-sm text-kumo-subtle">请选择资源所在区域，不同区域可用库存与价格可能不同。</p></div>
             <ProductOptionControl option={regionOption} value={selectedRegionValue} disabled={Boolean(product.readOnly)} onChange={(next) => chooseOption(regionOption, next)} />
             {derivedIPGroup ? <p className="text-sm text-kumo-subtle">IP 分组：<strong className="font-medium text-kumo-strong">{selectedIPGroup ? choiceLabel(selectedIPGroup) : "随区域自动匹配"}</strong>（随区域自动选择，不可单独切换）</p> : null}
-          </LayerCard>
+          </section>
         ) : null}
         {!catalogSelection && (product.specs.length || !isUpstreamProduct(product)) ? <SpecTable product={product} specs={product.specs} selectedId={selectedSpecId} onSelect={selectSpec} catalogSelection={catalogSelection} referencePrice={isUpstreamProduct(product) ? product.price : undefined} /> : null}
         {!catalogSelection && selectedSpec ? (
@@ -786,19 +786,28 @@ const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey ||
         ) : null}
 
 
+        <div className="mt-[50px] grid">
         {displayedOptions.map((option) => {
           const value = selected[option.id] ?? initialValue(option);
           const isFixedResource = isQuantityOption(option) && isResourceOption(option);
           return (
-            <LayerCard id={anchor(`option-${option.id}`)} key={`${option.id}-${option.field}`} className="scroll-mt-4 grid min-w-0 gap-4 px-5 py-4">
-              <div><h2 className="text-lg font-semibold text-kumo-strong">{optionTitle(option.field, option.name || option.field)}</h2></div>
-              <ProductOptionControl option={option} value={value} disabled={isFixedResource && product.configMode === "fixed"} onChange={(next) => setSelected((current) => ({ ...current, [option.id]: next }))} />
-            </LayerCard>
+            <section id={anchor(`option-${option.id}`)} key={`${option.id}-${option.field}`} className="scroll-mt-4 grid min-w-0 gap-3 border-t border-kumo-line py-12">
+              <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-8">
+                <div className="min-w-0 md:w-52 md:shrink-0 md:pt-1.5">
+                  <h2 className="text-base font-semibold text-kumo-strong">{optionTitle(option.field, option.name || option.field)}</h2>
+                  <p className="mt-0.5 text-sm text-kumo-subtle">{isQuantityOption(option) ? `范围 ${option.min}–${option.max}${option.unit ?? ""}，步长 ${option.step}${option.unit ?? ""}` : (option.name && option.name !== option.field && option.name !== optionTitle(option.field, option.name || option.field) ? option.name : "")}</p>
+                </div>
+                <div className="min-w-0 w-full flex-1">
+                  <ProductOptionControl option={option} value={value} disabled={isFixedResource && product.configMode === "fixed"} onChange={(next) => setSelected((current) => ({ ...current, [option.id]: next }))} />
+                </div>
+              </div>
+            </section>
           );
         })}
+        </div>
 
         {imageOption && imageGroups.length ? (
-          <LayerCard id={anchor("images")} className="scroll-mt-4 grid gap-4 px-5 py-4">
+          <section id={anchor("images")} className="scroll-mt-4 grid gap-4 border-t border-kumo-line py-12">
             <div><h2 className="text-lg font-semibold text-kumo-strong">操作系统</h2><p className="text-sm text-kumo-subtle">先选择系统家族，再选择需要安装的镜像版本。</p></div>
             <div ref={imageGridRef} className="grid gap-3" style={imageExpanded
               ? { gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }
@@ -839,18 +848,18 @@ const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey ||
               </button> : null}
             </div>
 
-          </LayerCard>
+          </section>
         ) : null}
 
-        <LayerCard id={anchor("purchase")} className="scroll-mt-4 grid gap-5 px-5 py-4">
+        <section id={anchor("purchase")} className="scroll-mt-4 grid gap-5 border-t border-kumo-line py-12">
           <h2 className="text-lg font-semibold text-kumo-strong">购买信息</h2>
           {detailPresentation === "popover" ? null : cycleTabs}
           {customFieldSchema.length ? <ProductCustomFields fields={customFieldSchema} values={customFields} onChange={setCustomFields}/> : null}
           {options.length || customFieldSchema.length ? <InstancePasswordInput value={password} onChange={setPassword} /> : null}
-        </LayerCard>
+        </section>
 
         {certification.feedback}<Banner variant="error" title="合规警告" description="国内云产品须完成实名认证。严禁搭建色情、赌博、诈骗、挖矿、外挂、扫描、发包、加速、博彩、VOIP 等违法违规业务；严禁对外提供 VPN 服务、DDoS 攻击及其他危害网络安全的用途。" />
-        <LayerCard className=" grid gap-2 px-5 py-4"><h2 className="text-lg font-semibold text-kumo-strong">退订规则</h2><p className="text-sm text-kumo-subtle">如需退订，请在订单支付前核对配置。已开通资源按商品退订规则处理，部分特殊商品不支持退订。</p></LayerCard>
+        <section className="grid gap-2 border-t border-kumo-line py-12"><h2 className="text-lg font-semibold text-kumo-strong">退订规则</h2><p className="text-sm text-kumo-subtle">如需退订，请在订单支付前核对配置。已开通资源按商品退订规则处理，部分特殊商品不支持退订。</p></section>
         </div>
 
       </div>
