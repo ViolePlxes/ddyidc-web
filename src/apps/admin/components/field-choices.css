@@ -1,0 +1,16 @@
+/* 后台「展示的商品字段」：横向排列，不再竖着占地方 */
+.field-choices {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center;
+  column-gap: 1.25rem;
+  row-gap: .5rem;
+}
+
+.field-choices > *,
+.field-choices > * > *,
+.field-choices > * > * > * {
+  width: auto !important;
+  flex: 0 0 auto !important;
+}

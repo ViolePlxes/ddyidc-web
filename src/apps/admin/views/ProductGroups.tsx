@@ -3,6 +3,7 @@ import { GroupProducts } from "./GroupProducts";
 import { invalidateCatalog, publishCatalogChange } from "../../../shared/utils/catalogCache";
 import { Badge, type BadgeVariant, Banner, Button, Checkbox, Input, Select, Sidebar, Switch } from "@cloudflare/kumo";
 import { ArrowDownIcon, ArrowUpIcon, FolderIcon, FolderPlusIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import "../../../apps/admin/components/field-choices.css";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { adminProductGroupsApi, type ProductGroup, type ProductGroupInput } from "../../../shared/api/adminProductGroups";
@@ -212,8 +213,10 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     {group && group.parentId !== "0" ? (
       <div className="grid gap-2">
         <span className="text-sm text-kumo-subtle">展示的商品字段（默认全部开启）</span>
-        <Checkbox.Group value={specFields} onValueChange={(next) => { setSpecFields(next); specFieldsMutation.mutate(next); }} className="flex! flex-row flex-wrap items-center gap-x-5 gap-y-2 [&>*]:w-auto">
+        <Checkbox.Group value={specFields} onValueChange={(next) => { setSpecFields(next); specFieldsMutation.mutate(next); }} className="contents">
+          <div className="field-choices">
           {specFieldOptions.map((item) => <Checkbox.Item key={item.key} value={item.key} label={item.label} />)}
+          </div>
         </Checkbox.Group>
       </div>
     ) : null}
