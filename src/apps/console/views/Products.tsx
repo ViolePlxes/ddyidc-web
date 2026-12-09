@@ -394,6 +394,7 @@ export function IntegratedProductCatalog() {
                         rows={productsQuery.isLoading ? [] : tableRows}
                         maxVisibleRows={showSpecFilterEnabled ? 10 : undefined}
                         initialHiddenColumns={hiddenSpecColumns}
+                        lockedHiddenColumns={hiddenSpecColumns}
                         storageKey={`ddyidc-console-catalog-specs:${secondary?.id ?? selectedGroup}`}
                         label="计算规格"
                         loading={productsQuery.isLoading}

@@ -20,6 +20,8 @@ export interface ConfigurableTableProps<T> {
  rowKey:(row:T)=>string;
  loading?:boolean;
  initialHiddenColumns?:readonly string[];
+ /** 分组级强制隐藏的列（后台配置），不受本地偏好影响。 */
+ lockedHiddenColumns?:readonly string[];
  emptyContent?:ReactNode;
  fillHeight?:boolean;
  fieldButtonAfterLabel?:boolean;
@@ -34,7 +36,7 @@ export interface ConfigurableTableProps<T> {
 export type {TableColumn} from '../utils/tableLayout';
 /** Reusable Kumo table. Pages supply data/columns; styles and interactions stay shared. */
 export function ConfigurableTable<T>(props:ConfigurableTableProps<T>){return <ConfigurableTableInstance key={tablePreferenceKey(props.storageKey)} {...props}/>;}
-function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys,label,renderCell,rowKey,loading=false,emptyContent,rowProps,initialHiddenColumns=[],fillHeight=false,fieldButtonAfterLabel=false,stickyEdges=false,expandedRowKey=null,renderExpandedRow,maxVisibleRows}:ConfigurableTableProps<T>){
+function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys,label,renderCell,rowKey,loading=false,emptyContent,rowProps,initialHiddenColumns=[],lockedHiddenColumns=[],fillHeight=false,fieldButtonAfterLabel=false,stickyEdges=false,expandedRowKey=null,renderExpandedRow,maxVisibleRows}:ConfigurableTableProps<T>){
  const columnsKey=columns.map(column=>column.key).join('|');
  const preferenceKey=tablePreferenceKey(storageKey);
  const [layout,setLayout]=useState<TableLayout>(()=>{try{const saved=localStorage.getItem(preferenceKey)??localStorage.getItem(storageKey);const current=readTableLayout(localStorage,localStorage.getItem(preferenceKey)?preferenceKey:storageKey,columns,legacyStorageKeys);return saved?current:{...current,hidden:columns.filter(column=>!column.required&&initialHiddenColumns.includes(column.key)).map(column=>column.key)}}catch{return defaultTableLayout(columns)}});
@@ -57,7 +59,8 @@ function ConfigurableTableInstance<T>({columns,rows,storageKey,legacyStorageKeys
  useEffect(()=>()=>{persist();
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[preferenceKey]);
- const visible=layout.order.map(key=>columns.find(c=>c.key===key)).filter((c):c is TableColumn=>Boolean(c&&(c.required||!layout.hidden.includes(c.key))));
+ const locked=new Set(lockedHiddenColumns);
+ const visible=layout.order.map(key=>columns.find(c=>c.key===key)).filter((c):c is TableColumn=>Boolean(c&&(c.required||(!layout.hidden.includes(c.key)&&!locked.has(c.key)))));
  // Pin only the outer columns, so a narrow viewport keeps the name and price
  // visible while the middle columns scroll inside the table container.
  // 可拆卸：启用行数上限时表格只纵向滚动，冻结列的竖线不参与，避免滚动时闪现。

@@ -176,7 +176,7 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     {group && group.parentId !== "0" ? (
       <div className="grid gap-2">
         <span className="text-sm text-kumo-subtle">展示的商品字段（默认全部开启）</span>
-        <Checkbox.Group value={specFields} onValueChange={(next) => { setSpecFields(next); specFieldsMutation.mutate(next); }} className="flex flex-wrap gap-x-4 gap-y-2">
+        <Checkbox.Group value={specFields} onValueChange={(next) => { setSpecFields(next); specFieldsMutation.mutate(next); }} className="flex! flex-row flex-wrap items-center gap-x-5 gap-y-2">
           {specFieldOptions.map((item) => <Checkbox.Item key={item.key} value={item.key} label={item.label} />)}
         </Checkbox.Group>
       </div>
