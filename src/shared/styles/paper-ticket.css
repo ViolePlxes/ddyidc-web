@@ -191,25 +191,42 @@
 .skin-mono .line-desc{flex-wrap:nowrap;overflow:hidden;}
 .skin-mono .line-title{white-space:nowrap;}
 
-/* 窄屏：卡片占满整列（线路与机型同规则） */
+/* 窄屏：卡片紧凑、标签换行；≥420px 排两列，避免一路竖排 */
 @media (max-width: 767px) {
+  .line {
+    gap: 8px;
+  }
+  .skin-ticket .line-box,
+  .skin-mono .line-box {
+    min-height: auto;
+    padding: 10px 12px 10px 16px;
+  }
+  .skin-ticket .line-desc {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .skin-ticket .line-title {
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+}
+@media (min-width: 420px) and (max-width: 767px) {
+  .skin-ticket .line-box,
+  .skin-mono .line-box {
+    width: calc(50% - 4px);
+  }
+}
+@media (max-width: 419px) {
   .skin-ticket .line-box,
   .skin-mono .line-box {
     width: 100%;
   }
 }
 
+/* 桌面：线路与机型卡片统一固定宽度 */
 @media (min-width: 768px) {
-  .skin-ticket .line-box {
+  .skin-ticket .line-box,
+  .skin-mono .line-box {
     width: var(--card-w);
   }
 }
-
-/* 卡片行：两套皮肤共用（横向排列、可换行、间距统一） */
-.line {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: var(--card-gap, 10px);
-}
-

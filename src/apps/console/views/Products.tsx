@@ -95,7 +95,7 @@ function ProductCategories({ primaryGroups, selectedGroup, children, secondary, 
         </div>
       </div>
 
-      <div className="my-8 border-t border-[#ded5c2]" aria-hidden />
+      <div className="my-8 hidden border-t border-[#ded5c2] md:block" aria-hidden />
 
       {/* 二级分类：线路卡片（国旗 + 名称 + 标签 + 角标） */}
       <div className={FIELD_ROW}>
@@ -422,7 +422,7 @@ export function IntegratedProductCatalog() {
                 </div>
               ) : null}
               {/* 计算规格标题 + 右侧规格筛选：与卡片同一条左边线（标签列留空） */}
-              <div className={`${FIELD_ROW} items-center${showSpecFilterEnabled && modelOptions.size > 1 ? " border-t border-[#ded5c2] pt-12" : ""}`}>
+              <div className={`${FIELD_ROW} md:items-center${showSpecFilterEnabled && modelOptions.size > 1 ? " border-t border-[#ded5c2] pt-12" : ""}`}>
                 <h2 className="text-lg font-semibold text-kumo-strong">计算规格</h2>
                   {showSpecFilterEnabled ? (
                     <div className="flex flex-wrap items-center gap-2">

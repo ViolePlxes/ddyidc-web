@@ -198,11 +198,11 @@ export function ProductOptionControl({
         const quantity = Number((option.min + (page * pageSize + index) * (option.step || 1)).toFixed(8));
         return { value: String(quantity), label: `${quantity} ${option.unit || ""}`.trim(), disabled };
       })
-      : option.options.map((choice) => ({
-        value: choice.id,
-        // 可拆卸：机型分类标签（无分类数据时与 choiceLabel 完全一致）
-        label: modelCategoryLabel(choice, choiceLabel(choice)),
-        disabled,
+      : option.options.map((choice) => ({
+        value: choice.id,
+        // 可拆卸：机型分类标签（无分类数据时与 choiceLabel 完全一致）
+        label: modelCategoryLabel(choice, choiceLabel(choice)),
+        disabled,
       }));
     return <div className="grid min-w-0 gap-2">
       {/* 可拆卸：机型分类描述（选中项带 groupDescription 时才出现）*/}
@@ -734,7 +734,7 @@ const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey ||
     <div className="grid gap-1.5">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 xl:gap-x-5">
         {detailPresentation === "popover" ? (
-          <>
+          <div className="order-2 flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto md:flex-none">
             <div className="flex shrink-0 items-center gap-2">
               <span className="hidden whitespace-nowrap text-sm text-kumo-subtle xl:inline">订购时长</span>
               {cycleSelect}
@@ -743,18 +743,18 @@ const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey ||
               <span className="hidden whitespace-nowrap text-sm text-kumo-subtle xl:inline">订购数量</span>
               {quantityControl}
             </div>
-          </>
+            {detailTrigger}
+          </div>
         ) : null}
-        {detailTrigger}
         <span aria-hidden className="hidden h-8 w-px shrink-0 bg-kumo-line xl:block" />
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="order-1 flex min-w-0 flex-1 items-center gap-2 md:order-none md:flex-none">
           <span className="hidden whitespace-nowrap text-sm text-kumo-subtle xl:inline">配置费用</span>
-          <strong className="text-2xl font-semibold leading-none text-kumo-danger">{referencePrice ?? (quoteBlocked && !stale ? "—" : `¥${displayTotal.toFixed(2)}`)}</strong>
+          <strong className="whitespace-nowrap text-xl font-semibold leading-none text-kumo-danger md:text-2xl">{referencePrice ?? (quoteBlocked && !stale ? "—" : `¥${displayTotal.toFixed(2)}`)}</strong>
           <span className="grid size-4 shrink-0 place-items-center">{updating ? <Loader size="sm" aria-label="正在获取最新报价" /> : null}</span>
           <span className="hidden whitespace-nowrap text-sm text-kumo-subtle 2xl:inline">折合 {quoteBlocked && !stale ? "—" : `¥${displayMonthly.toFixed(2)}`}/月</span>
           {barBlockedReason ? <span className="min-w-0 truncate text-sm text-kumo-danger" title={barBlockedReason}>{barBlockedReason}</span> : null}
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="order-1 ml-auto flex shrink-0 items-center gap-2 md:order-none">
           {detailPresentation === "popover" ? <Button variant="secondary" shape="square" className="size-9" icon={<ShoppingCartIcon />} aria-label="加入购物车" disabled={purchaseDisabled} onClick={addToCart} /> : null}
           <Button variant="primary" className="min-h-11 whitespace-nowrap px-6 text-base" disabled={purchaseDisabled} onClick={buyNow}>立即购买</Button>
         </div>
