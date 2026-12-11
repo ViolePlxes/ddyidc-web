@@ -416,23 +416,12 @@ export function ProductConfig({
   // 报价被带宽拒绝时，按台阶向上试一次，把首个可用值钉住，避免用户卡在「报价失败」。
 
   const selectedSpec = product.specs.find((spec) => spec.id === selectedSpecId) ?? product.specs[0] ?? null;
-  // 上游每个规格允许的带宽区间不同（例如 2 核 2 G 至少 5 M），默认值 3 M 会让
-  // kkidc 直接拒绝报价。规格自带的 upstreamBandwidth 就是该规格可用的带宽，选中
-  // 规格后把带宽钉到它上面，避免「选完机型就报价失败」。
-  const bandwidthOption = options.find((option) => option.field === "bandwidth");
-  const specBandwidth = Number(String(selectedSpec?.upstreamBandwidth || product.catalogSpec?.upstreamBandwidth || "").replace(/[^0-9.]/g, ""));
-  useEffect(() => {
-    if (!bandwidthOption || bandwidthOption.optionType !== "qty" || !specBandwidth) return;
-    const min = bandwidthOption.min || 1;
-    const max = bandwidthOption.max || specBandwidth;
-    const next = String(Math.min(Math.max(Math.round(specBandwidth), min), max));
-    setSelected((current) => (current[bandwidthOption.id] === next ? current : { ...current, [bandwidthOption.id]: next }));
-  }, [bandwidthOption?.id, bandwidthOption?.min, bandwidthOption?.max, specBandwidth]);
   // A supplier-backed specification pins the options its upstream package fixes
   // (机型/CPU/内存). Those values come from the specification itself, so the customer
   // cannot pick a shape the supplier does not sell, and the quote/order carries them.
   const pinnedConfig = useMemo(() => parseSpecConfig(selectedSpec?.upstreamConfig), [selectedSpec?.upstreamConfig]);
   const valueOf = (option: ConfigOption) => pinnedConfig[option.id] ?? selected[option.id] ?? initialValue(option);
+  const bandwidthOption = options.find((option) => option.field === "bandwidth");
   const imageOption = options.find((option) => option.field === "image");
   const effectiveSelection=Object.fromEntries(options.map(o=>[o.id,valueOf(o)]));
   const displayedOptions = options
@@ -520,6 +509,43 @@ export function ProductConfig({
   const [settledQuoteKey,setSettledQuoteKey] = useState(quoteKey);
   const [quoteExpired,setQuoteExpired] = useState(false);
   useEffect(()=>{const timer=window.setTimeout(()=>setSettledQuoteKey(quoteKey),300);return ()=>window.clearTimeout(timer);},[quoteKey]);
+  // 上游每个规格允许的最低带宽不同（1 核 1 G 可用 3 M，2 核 2 G 最低 5 M）。
+  // 选中规格后从控件最小值往上试，第一个能报价成功的就是该规格的最低带宽，
+  // 这样默认就是「最低」而不是目录里带的 10 M。
+  const probedSpecRef = useRef<string>("");
+  const [probingBandwidth, setProbingBandwidth] = useState(false);
+  useEffect(() => {
+    if (!bandwidthOption || bandwidthOption.optionType !== "qty") return;
+    if (!dynamicPricing || !orderPage) return;
+    const specKey = `${product.id}:${selectedSpecId}`;
+    if (!specKey || probedSpecRef.current === specKey) return;
+    probedSpecRef.current = specKey;
+    const min = bandwidthOption.min || 3;
+    const max = Math.min(bandwidthOption.max || 100, min + 9);
+    let cancelled = false;
+    const run = async () => {
+      setProbingBandwidth(true);
+      try {
+        for (let candidate = min; candidate <= max; candidate += 1) {
+          if (cancelled) return;
+          const payload = { ...quoteInput, configOptions: { ...quoteInput.configOptions, [bandwidthOption.id]: String(candidate) } };
+          try {
+            await consoleApi.productQuote(payload);
+            if (cancelled) return;
+            setSelected((current) => (current[bandwidthOption.id] === String(candidate) ? current : { ...current, [bandwidthOption.id]: String(candidate) }));
+            return;
+          } catch (error) {
+            const message = String((error as { message?: string }).message ?? "");
+            if (!/带宽|暂不可用/.test(message)) return;
+          }
+        }
+      } finally {
+        if (!cancelled) setProbingBandwidth(false);
+      }
+    };
+    void run();
+    return () => { cancelled = true; };
+  }, [bandwidthOption?.id, bandwidthOption?.min, bandwidthOption?.max, dynamicPricing, orderPage, product.id, selectedSpecId]);
   const quoteQuery=useQuery({queryKey:["product-quote",settledQuoteKey],queryFn:({signal})=>consoleApi.productQuote(JSON.parse(settledQuoteKey),signal),enabled:dynamicPricing&&!customFieldsMissing&&Boolean(orderPage)&&settledQuoteKey===quoteKey,retry:false,staleTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false});
   useEffect(()=>{setQuoteExpired(false);if(!quoteQuery.data)return;const timer=window.setTimeout(()=>setQuoteExpired(true),Math.max(0,quoteQuery.data.expiresAt*1000-Date.now()));return ()=>window.clearTimeout(timer);},[quoteQuery.data]);
   const liveQuote=settledQuoteKey===quoteKey&&!quoteExpired&&!quoteQuery.isFetching&&!quoteQuery.error?quoteQuery.data:undefined;
@@ -600,7 +626,7 @@ useEffect(() => {
   const timer = window.setTimeout(() => setQuotePulse(false), 520);
   return () => window.clearTimeout(timer);
 }, [selectedSpecId, quoteKey]);
-const updating = billLoading || quotePulse || (quoteActive && (settledQuoteKey !== quoteKey || quoteQuery.isFetching || quoteQuery.isLoading));
+const updating = billLoading || quotePulse || probingBandwidth || (quoteActive && (settledQuoteKey !== quoteKey || quoteQuery.isFetching || quoteQuery.isLoading));
   // While a new quote is in flight `liveQuote` is dropped, so keep the last
   // confirmed amounts on screen and mark the refresh with a Loader instead of
   // flashing "—" (or ¥0.00) on every configuration change. The page shares the
