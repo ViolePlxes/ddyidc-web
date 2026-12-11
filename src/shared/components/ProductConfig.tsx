@@ -422,7 +422,7 @@ export function ProductConfig({
   const bandwidthOption = options.find((option) => option.field === "bandwidth");
   const specBandwidth = Number(String(selectedSpec?.upstreamBandwidth || product.catalogSpec?.upstreamBandwidth || "").replace(/[^0-9.]/g, ""));
   useEffect(() => {
-    if (!bandwidthOption || !specBandwidth) return;
+    if (!bandwidthOption || bandwidthOption.optionType !== "qty" || !specBandwidth) return;
     const min = bandwidthOption.min || 1;
     const max = bandwidthOption.max || specBandwidth;
     const next = String(Math.min(Math.max(Math.round(specBandwidth), min), max));
@@ -527,7 +527,7 @@ export function ProductConfig({
   // 带宽被上游拒绝时自动抬到下一档：每个报价 key 只抬一次，避免一次失败连跳多档
   const escalatedQuoteKeys = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (!quoteQuery.error || !bandwidthOption) return;
+    if (!quoteQuery.error || !bandwidthOption || bandwidthOption.optionType !== "qty") return;
     if (escalatedQuoteKeys.current.has(settledQuoteKey)) return;
     const message = String((quoteQuery.error as { message?: string }).message ?? "");
     if (!/带宽|暂不可用/.test(message)) return;
