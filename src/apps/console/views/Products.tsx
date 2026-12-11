@@ -280,7 +280,7 @@ export function IntegratedProductCatalog() {
 
   // === 可拆卸：订购页「机型 / 规格」筛选（kkidc 商品按处理器型号、CPU、内存筛选）===
   const [modelFilter, setModelFilter] = useState("");
-  const [cpuFilter, setCpuFilter] = useState("all");
+  const [cpuFilter, setCpuFilter] = useState("all"); // TEMP
   const [memoryFilter, setMemoryFilter] = useState("all");
   const specNumber = (value?: string | number) => Number(String(value ?? "").replace(/[^0-9.]/g, "")) || 0;
   // 机型按 ID（package_key 前缀）分组，展示名取后台分类表，改文案不影响筛选。
@@ -341,11 +341,15 @@ export function IntegratedProductCatalog() {
     if (memoryFilter !== "all" && !memoryOptions.includes(Number(memoryFilter))) setMemoryFilter("all");
   }, [memoryOptions, memoryFilter]);
   // 只有 kkidc 的机型命名形如「Xeon ® Platinum / Gold」，其它供应商（如 8259CL-8272CL）不显示规格筛选。
-  const filteredProducts = modelProducts.filter((item) => {
-    if (cpuFilter !== "all" && specNumber(item.catalogSpec?.vcpu) !== Number(cpuFilter)) return false;
-    if (memoryFilter !== "all" && specNumber(item.catalogSpec?.memory) !== Number(memoryFilter)) return false;
-    return true;
-  });
+  // 规格筛选（机型 / CPU / 内存）只在打开「展示规格筛选」的分组生效；
+  // 否则切到没有筛选的分类时，上一组的筛选条件会把规格表过滤空。
+  const filteredProducts = showSpecFilterEnabled
+    ? modelProducts.filter((item) => {
+        if (cpuFilter !== "all" && specNumber(item.catalogSpec?.vcpu) !== Number(cpuFilter)) return false;
+        if (memoryFilter !== "all" && specNumber(item.catalogSpec?.memory) !== Number(memoryFilter)) return false;
+        return true;
+      })
+    : linkedProducts;
   // === 可拆卸：筛选 END ===
   // 可拆卸：开启规格筛选的分组用整表上下滑动，不分页。
   // 规格表始终使用完整列表：超过 10 行由表格内部滚动，不再分页
@@ -386,8 +390,8 @@ export function IntegratedProductCatalog() {
     const offset = pane ? target.getBoundingClientRect().top - pane.getBoundingClientRect().top : target.getBoundingClientRect().top;
     if (offset < 0) scrollToProductStep("catalog-specifications", pane);
   };
-  const selectPrimary = (value: string) => { setSelectedGroup(value); setSelectedSecondaryId(""); setSelectedProductId("");  keepSpecsVisible(); };
-  const selectSecondary = (value: string) => { setSelectedSecondaryId(value); setSelectedProductId("");  keepSpecsVisible(); };
+  const selectPrimary = (value: string) => { setSelectedGroup(value); setSelectedSecondaryId(""); setSelectedProductId(""); setModelFilter(""); setCpuFilter("all"); setMemoryFilter("all");  keepSpecsVisible(); };
+  const selectSecondary = (value: string) => { setSelectedSecondaryId(value); setSelectedProductId(""); setModelFilter(""); setCpuFilter("all"); setMemoryFilter("all");  keepSpecsVisible(); };
   return (
     <PageState loading={productsQuery.isLoading} keepContent>
       {/* The page owns the pane height: the content scrolls in its own region and
