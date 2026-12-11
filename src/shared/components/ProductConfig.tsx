@@ -413,6 +413,18 @@ export function ProductConfig({
   useEffect(() => setCycle(cycles.find(c=>c.billingcycle in cycleMonths)?.billingcycle ?? cycles[0]?.billingcycle ?? "monthly"), [product.id, cycles]);
 
   const selectedSpec = product.specs.find((spec) => spec.id === selectedSpecId) ?? product.specs[0] ?? null;
+  // 上游每个规格允许的带宽区间不同（例如 2 核 2 G 至少 5 M），默认值 3 M 会让
+  // kkidc 直接拒绝报价。规格自带的 upstreamBandwidth 就是该规格可用的带宽，选中
+  // 规格后把带宽钉到它上面，避免「选完机型就报价失败」。
+  const bandwidthOption = options.find((option) => option.field === "bandwidth");
+  const specBandwidth = Number(String(selectedSpec?.upstreamBandwidth || product.catalogSpec?.upstreamBandwidth || "").replace(/[^0-9.]/g, ""));
+  useEffect(() => {
+    if (!bandwidthOption || !specBandwidth) return;
+    const min = bandwidthOption.min || 1;
+    const max = bandwidthOption.max || specBandwidth;
+    const next = String(Math.min(Math.max(Math.round(specBandwidth), min), max));
+    setSelected((current) => (current[bandwidthOption.id] === next ? current : { ...current, [bandwidthOption.id]: next }));
+  }, [bandwidthOption?.id, bandwidthOption?.min, bandwidthOption?.max, specBandwidth]);
   // A supplier-backed specification pins the options its upstream package fixes
   // (机型/CPU/内存). Those values come from the specification itself, so the customer
   // cannot pick a shape the supplier does not sell, and the quote/order carries them.
