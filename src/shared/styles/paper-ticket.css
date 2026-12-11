@@ -210,13 +210,13 @@
     margin-bottom: 6px;
   }
 }
-@media (min-width: 420px) and (max-width: 767px) {
+@media (min-width: 360px) and (max-width: 767px) {
   .skin-ticket .line-box,
   .skin-mono .line-box {
     width: calc(50% - 4px);
   }
 }
-@media (max-width: 419px) {
+@media (max-width: 359px) {
   .skin-ticket .line-box,
   .skin-mono .line-box {
     width: 100%;

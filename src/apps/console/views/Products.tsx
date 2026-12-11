@@ -1,4 +1,3 @@
-import { Pagination } from "../../../shared/components/Pagination";
 import "../../../shared/styles/paper-ticket.css";
 import { LineFlag } from "../../../shared/components/linePreset";
 import "../../../shared/styles/mono-line.css";
@@ -68,7 +67,7 @@ export function categoryLabel(name: string, group?: ProductGroupSummary) {
 }
 
 export // 统一的版式线：左列固定标签宽，右列内容（卡片 / 选择框）都从同一条竖线开始。
-const FIELD_ROW = "flex min-w-0 flex-col gap-2 md:flex-row md:items-start md:gap-x-3";
+const FIELD_ROW = "flex min-w-0 flex-col gap-2 md:flex-row md:gap-x-3";
 const FIELD_LABEL = "shrink-0 text-sm font-medium text-kumo-subtle md:w-[6.5rem] md:text-base";
 
 
@@ -98,7 +97,7 @@ function ProductCategories({ primaryGroups, selectedGroup, children, secondary, 
       <div className="my-8 hidden border-t border-[#ded5c2] md:block" aria-hidden />
 
       {/* 二级分类：线路卡片（国旗 + 名称 + 标签 + 角标） */}
-      <div className={FIELD_ROW}>
+      <div className={FIELD_ROW + " md:items-start"}>
         <strong className={FIELD_LABEL}>线路：</strong>
         <div className="min-w-0 flex-1">
         {children.length ? (
@@ -196,7 +195,6 @@ export function IntegratedProductCatalog() {
   const products = productsQuery.data?.items ?? [];
   const groups = productsQuery.data?.groups ?? [];
   const [selectedGroupId, setSelectedGroup] = useState("");
-  const [page, setPage] = useState(1);
   const [selectedSecondaryId, setSelectedSecondaryId] = useState("");
   const [selectedProductId, setSelectedProductId] = useState("");
   // Bottom checkout bar hosts: the bar itself and the detail body (desktop panel
@@ -259,7 +257,6 @@ export function IntegratedProductCatalog() {
   }, [catalogIssue, productsQuery.isFetching, productsQuery.refetch]);
   // A fixed page size: the ordering page is a document that scrolls, so there is no
   // pane to fill and no reason to shrink the list to fit one.
-  const perPage = 10;
   const retryCatalog = () => { void productsQuery.refetch(); };
   const copyDiagnostic = async () => {
     const diagnostic = {
@@ -337,14 +334,13 @@ export function IntegratedProductCatalog() {
     return true;
   });
   // === 可拆卸：筛选 END ===
-  const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredProducts.length / perPage)));
-  const pageProducts = filteredProducts.slice((currentPage - 1) * perPage, currentPage * perPage);
   // 可拆卸：开启规格筛选的分组用整表上下滑动，不分页。
-  const tableRows = showSpecFilterEnabled ? filteredProducts : pageProducts;
+  // 规格表始终使用完整列表：超过 10 行由表格内部滚动，不再分页
+  const tableRows = filteredProducts;
   // Keep a picked SKU configured even when it moves to another page (a height
   // change or `查看明细` can shrink the page size).
   const selectedProduct = linkedProducts.find((item) => item.id === selectedProductId && isAvailable(item));
-  const product = selectedProduct ?? pageProducts.find(isAvailable);
+  const product = selectedProduct ?? filteredProducts.find(isAvailable);
   // With no SKU selected (first paint, or a category without products) the trail
   // is just the catalog step; once a SKU is configured the reported trail wins,
   // so switching category/spec keeps the previous trail until the next arrives.
@@ -375,8 +371,8 @@ export function IntegratedProductCatalog() {
     const offset = pane ? target.getBoundingClientRect().top - pane.getBoundingClientRect().top : target.getBoundingClientRect().top;
     if (offset < 0) scrollToProductStep("catalog-specifications", pane);
   };
-  const selectPrimary = (value: string) => { setSelectedGroup(value); setSelectedSecondaryId(""); setSelectedProductId(""); setPage(1); keepSpecsVisible(); };
-  const selectSecondary = (value: string) => { setSelectedSecondaryId(value); setSelectedProductId(""); setPage(1); keepSpecsVisible(); };
+  const selectPrimary = (value: string) => { setSelectedGroup(value); setSelectedSecondaryId(""); setSelectedProductId("");  keepSpecsVisible(); };
+  const selectSecondary = (value: string) => { setSelectedSecondaryId(value); setSelectedProductId("");  keepSpecsVisible(); };
   return (
     <PageState loading={productsQuery.isLoading} keepContent>
       {/* The page owns the pane height: the content scrolls in its own region and
@@ -409,7 +405,7 @@ export function IntegratedProductCatalog() {
                       {Array.from(modelOptions).map(([key, meta]) => ({ key, title: meta.title, caption: meta.caption })).map((item) => {
                         const active = activeModel === item.key;
                         return (
-                          <button key={item.key} type="button" aria-pressed={active} className={`line-box text-left ${active ? "active" : ""}`} onClick={() => { setModelFilter(item.key); setCpuFilter("all"); setMemoryFilter("all"); setPage(1); }}>
+                          <button key={item.key} type="button" aria-pressed={active} className={`line-box text-left ${active ? "active" : ""}`} onClick={() => { setModelFilter(item.key); setCpuFilter("all"); setMemoryFilter("all");  }}>
                             <div className="line-title">{item.title}</div>
                             <span className="line-desc">
                               <span className="line-desc-item"><i />{item.caption}</span>
@@ -422,16 +418,16 @@ export function IntegratedProductCatalog() {
                 </div>
               ) : null}
               {/* 计算规格标题 + 右侧规格筛选：与卡片同一条左边线（标签列留空） */}
-              <div className={`${FIELD_ROW} md:items-center${showSpecFilterEnabled && modelOptions.size > 1 ? " border-t border-[#ded5c2] pt-12" : ""}`}>
+              <div className={`${FIELD_ROW} md:items-center${showSpecFilterEnabled && modelOptions.size > 1 ? "" : " border-t border-[#ded5c2] pt-12"}`}>
                 <h2 className="text-lg font-semibold text-kumo-strong">计算规格</h2>
                   {showSpecFilterEnabled ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <LabeledSelect label="CPU" className="w-40" value={cpuFilter}
                         items={{ all: "全部", ...Object.fromEntries(cpuOptions.map((value) => [String(value), `${value} 核`])) }}
-                        onChange={(next) => { setCpuFilter(next); setPage(1); }} />
+                        onChange={(next) => { setCpuFilter(next);  }} />
                       <LabeledSelect label="内存" className="w-40" value={memoryFilter}
                         items={{ all: "全部", ...Object.fromEntries(memoryOptions.map((value) => [String(value), `${value} G`])) }}
-                        onChange={(next) => { setMemoryFilter(next); setPage(1); }} />
+                        onChange={(next) => { setMemoryFilter(next);  }} />
                     </div>
                   ) : null}
               </div>
@@ -446,7 +442,7 @@ export function IntegratedProductCatalog() {
                       <ConfigurableTable<CatalogProduct>
                         columns={catalogTableColumns}
                         rows={productsQuery.isLoading ? [] : tableRows}
-                        maxVisibleRows={showSpecFilterEnabled ? 10 : undefined}
+                        maxVisibleRows={10}
                         initialHiddenColumns={hiddenSpecColumns}
                         lockedHiddenColumns={hiddenSpecColumns}
                         storageKey={`ddyidc-console-catalog-specs:${secondary?.id ?? selectedGroup}`}
@@ -464,7 +460,7 @@ export function IntegratedProductCatalog() {
                   ) : productsQuery.isLoading ? (
                     <div className="grid gap-3" role="status" aria-label="正在加载计算规格">{[0, 1, 2].map((index) => <CardSkeleton key={index} compact />)}</div>
                   ) : linkedProducts.length ? (
-                    <MobileCatalogSpecs products={pageProducts} value={product?.id ?? ""} onSelect={setSelectedProductId} />
+                    <MobileCatalogSpecs products={filteredProducts} value={product?.id ?? ""} onSelect={setSelectedProductId} />
                   ) : (
                     <PageState empty
                       emptyTitle={secondary ? "当前分类暂无可选产品" : "请选择其他分类"}
@@ -472,11 +468,6 @@ export function IntegratedProductCatalog() {
                   )}
                 </div>}
               {!product && linkedProducts.length ? <Banner title="当前规格暂无库存" description="请选择其他分类的可用规格。" /> : null}
-              {!showSpecFilterEnabled && linkedProducts.length > perPage ? (
-                <div data-catalog-pagination className="flex flex-wrap items-center justify-end gap-3">
-                  <Pagination page={currentPage} setPage={setPage} perPage={perPage} totalCount={linkedProducts.length} controls={desktop ? undefined : "simple"} />
-                </div>
-              ) : null}
             </section>
 
             {productsQuery.isLoading ? <ProductConfigSkeleton externalBill /> : null}
