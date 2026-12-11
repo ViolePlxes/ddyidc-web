@@ -591,7 +591,16 @@ export function ProductConfig({
   // A disabled query is pending forever: an anonymous visitor has no quote request at all,
 // so the price must not carry a spinner while they are only browsing.
 const quoteActive = dynamicPricing && !customFieldsMissing;
-const updating = billLoading || (quoteActive && (settledQuoteKey !== quoteKey || quoteQuery.isFetching || quoteQuery.isLoading));
+// 切换规格/配置的瞬间立刻转圈，不等 300ms 防抖
+const [quotePulse, setQuotePulse] = useState(false);
+const quotePulseFirst = useRef(true);
+useEffect(() => {
+  if (quotePulseFirst.current) { quotePulseFirst.current = false; return; }
+  setQuotePulse(true);
+  const timer = window.setTimeout(() => setQuotePulse(false), 520);
+  return () => window.clearTimeout(timer);
+}, [selectedSpecId, quoteKey]);
+const updating = billLoading || quotePulse || (quoteActive && (settledQuoteKey !== quoteKey || quoteQuery.isFetching || quoteQuery.isLoading));
   // While a new quote is in flight `liveQuote` is dropped, so keep the last
   // confirmed amounts on screen and mark the refresh with a Loader instead of
   // flashing "—" (or ¥0.00) on every configuration change. The page shares the
