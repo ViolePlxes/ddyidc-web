@@ -1,5 +1,5 @@
 import "../../../shared/styles/origin-line.css";
-import "../../../shared/styles/model-svg.css";
+import "../../../shared/styles/machine-card.css";
 import { Badge } from "../../../shared/components/Badge";
 import { Badge as KumoBadge, type BadgeVariant, Banner, Button, InputGroup, LayerCard, Radio, Select } from "@cloudflare/kumo";
 
@@ -66,6 +66,7 @@ export function categoryLabel(name: string, group?: ProductGroupSummary) {
 }
 
 export // 统一的版式线：左列固定标签宽，右列内容（卡片 / 选择框）都从同一条竖线开始。
+const machineIconBase = new URL("../../../shared/styles/machine/", import.meta.url).href;
 const FIELD_ROW = "flex min-w-0 flex-col gap-2 md:flex-row md:gap-x-3";
 const FIELD_LABEL = "shrink-0 text-sm font-medium text-kumo-subtle md:w-[6.5rem] md:text-base";
 
@@ -284,14 +285,19 @@ export function IntegratedProductCatalog() {
   const specNumber = (value?: string | number) => Number(String(value ?? "").replace(/[^0-9.]/g, "")) || 0;
   // 机型按 ID（package_key 前缀）分组，展示名取后台分类表，改文案不影响筛选。
   const modelOptions = useMemo(() => {
-    const seen = new Map<string, { title: string; caption: string }>();
+    const seen = new Map<string, { title: string; caption: string; description: string; badge: string }>();
     for (const item of linkedProducts) {
       const spec = item.catalogSpec;
       const model = spec?.processorModel?.trim() ?? "";
       const key = spec?.modelId != null ? String(spec.modelId) : model;
       if (!key || seen.has(key)) continue;
       const keyword = /platinum/i.test(model) ? "企业型" : /gold/i.test(model) ? "轻量性价比型" : "";
-      seen.set(key, { title: spec?.modelLabel?.trim() || keyword || model, caption: model });
+      seen.set(key, {
+        title: spec?.modelLabel?.trim() || keyword || model,
+        caption: model,
+        description: (spec?.modelDescription ?? "").trim(),
+        badge: (spec?.modelBadgeText ?? "").trim().toLowerCase(),
+      });
     }
     return seen;
   }, [linkedProducts]);
@@ -405,18 +411,17 @@ export function IntegratedProductCatalog() {
             <section id="catalog-specifications" className="grid min-w-0 scroll-mt-4 gap-4">
               {/* 可拆卸：机型卡片（05 极简线框皮肤，与线路卡片同尺寸同排布） */}
               {showSpecFilterEnabled && modelOptions.size > 1 ? (
-                <div className={`skin-origin skin-model ${FIELD_ROW} border-t border-[#ded5c2] pb-10 pt-12`}>
+                <div className={`machine-cards ${FIELD_ROW} border-t border-[#ded5c2] pb-10 pt-12`}>
                   <strong className={FIELD_LABEL}>机型：</strong>
                   <div className="min-w-0 flex-1">
-                    <div className="line">
-                      {Array.from(modelOptions).map(([key, meta]) => ({ key, title: meta.title, caption: meta.caption })).map((item) => {
+                    <div className="cpu-model">
+                      {Array.from(modelOptions).map(([key, meta]) => ({ key, title: meta.title, caption: meta.caption, description: meta.description, badge: meta.badge })).map((item) => {
                         const active = activeModel === item.key;
                         return (
-                          <button key={item.key} type="button" aria-pressed={active} className={`line-box text-left ${active ? "active" : ""}`} onClick={() => { setModelFilter(item.key); setCpuFilter("all"); setMemoryFilter("all");  }}>
-                            <div className="line-title">{item.title}</div>
-                            <span className="line-desc">
-                              <span className="line-desc-item"><i />{item.caption}</span>
-                            </span>
+                          <button key={item.key} type="button" aria-pressed={active} className={`cpu-model-box text-left ${active ? "active" : ""}`} onClick={() => { setModelFilter(item.key); setCpuFilter("all"); setMemoryFilter("all"); }}>
+                            {(item.badge === "hot" || item.badge === "new") ? <img src={`${machineIconBase}/ribbon-${item.badge}.svg`} alt="" className="line-icon" /> : null}
+                            <p className="cpu-model-title">{item.title}</p>
+                            <p className="cpu-model-desc p-1" title={item.description || item.caption}>{item.description || item.caption}</p>
                           </button>
                         );
                       })}

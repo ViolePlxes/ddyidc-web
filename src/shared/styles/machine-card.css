@@ -1,0 +1,180 @@
+/* 机型卡片：kkidc 原包 cpu-card.css（仅加 .machine-cards 作用域，声明原样保留） */
+
+/*!
+ * 快快网络 kkidc.com —— 购买页「机型」卡片样式
+ * 来源：https://www.kkidc.com/css/new_website/cloud_ecs_tobuy.css
+ *      L1002-L1099（卡片全态）、L1185-L1194（空态）、L1403-L1412（右上角标）、L1118（窄屏）
+ * 结构：
+ *   <div class="cpu-model select-box">
+ *     <div class="cpu-model-box active">
+ *       <img class="line-icon">                 <- 可选角标 hot/new
+ *       <p class="cpu-model-title">Xeon Platinum 8272CL</p>
+ *       <p class="cpu-model-desc">企业型：…</p>
+ *     </div>
+ *   </div>
+ */
+
+/* [L1002-1006] 容器：卡片换行排列 */
+.machine-cards .cpu-model {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+/* [L1008-1024] 卡片：宽高自适应，最小 325.5 宽，1px 浅灰描边 + 浅色底图 */
+.machine-cards .cpu-model-box {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-block;
+  width: auto;
+  height: auto;
+  min-height: 70px;
+  min-width: 325.5px;
+  padding: 14px 16px;
+  line-height: 1;
+  background: url("./machine/cpu_model_bg.jpg") no-repeat center;
+  background-size: 100% 100%;
+  margin-right: 10px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  border: 1px solid #ebedf0;
+}
+/* [L1025-1027] 末张去掉右间距 */
+.machine-cards .cpu-model-box:last-child {
+  margin-right: 0;
+}
+
+/* [L887-890] 悬停：描边转主题蓝（和线路卡片共用一条规则） */
+.machine-cards .cpu-model-box:hover {
+  border: 1px solid #2981ff;
+}
+
+/* [L1028-1033] 机型名 */
+.machine-cards .cpu-model-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 12px!important;
+  color: #323235;
+}
+
+/* [L1034-1045] 机型名前置芯片图标 16×16 */
+.machine-cards .cpu-model-title::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  background: url("./machine/icon_jx.png");
+  background-size: 100% 100%;
+  vertical-align: sub;
+  margin-right: 8px;
+  position: relative;
+  top: -1px;
+}
+
+/* [L1046-1050] 机型说明：12px 灰字，单行省略（模板另加了 .p-1） */
+.machine-cards .cpu-model-desc {
+  font-size: 12px;
+  color: #626266;
+  margin-bottom: 0!important;
+}
+
+/* ---------- 售罄 ---------- */
+/* [L1053-1057] 灰底 + 右上「已售罄」印章（背景图整体替换） */
+.machine-cards .cpu-model-box.is_sellout {
+  background: url("./machine/is_sellout.png") no-repeat right -8px;
+  background-size: 56px 52px;
+  background-color: #f4f6f9;
+}
+/* [L1058-1066] 文字统一转灰 */
+.machine-cards .cpu-model-box.is_sellout .line-title {
+ color: #626266; }
+.machine-cards .cpu-model-box.is_sellout .cpu-model-title {
+ color: #626266; }
+.machine-cards .cpu-model-box.is_sellout .cpu-model-desc {
+ color: #727272; }
+
+/* ---------- 选中 ---------- */
+/* [L1070-1074] 蓝底图；描边转透明保持尺寸不跳 */
+.machine-cards .cpu-model-box.active {
+  background: url("./machine/is_sellout_active.png") no-repeat center;
+  background-size: 100% 100%;
+  border: 1px solid transparent;
+}
+/* [L1076-1078] 芯片图标换成反白版本 */
+.machine-cards .cpu-model-box.active .cpu-model-title::before {
+  background: url("./machine/icon_jx_active.png");
+  background-size: 100% 100%;
+}
+/* [L1080-1083] 标题与说明白字 */
+.cpu-model-box.active .cpu-model-title,
+.machine-cards .cpu-model-box.active .cpu-model-desc {
+  color: #fff;
+}
+
+/* ---------- 选中且售罄 ---------- */
+/* [L1086-1099] 底图仍是蓝色选中图，白色印章用伪元素叠右上 */
+.machine-cards .cpu-model-box.active.is_sellout {
+  background: url("./machine/is_sellout_active.png") no-repeat center;
+  background-size: 100% 100%;
+}
+.machine-cards .cpu-model-box.active.is_sellout::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: 0;
+  width: 56px;
+  height: 52px;
+  background: url("./machine/is_sellout_active_icon.png") no-repeat center;
+  background-size: 56px 52px;
+}
+
+/* ---------- 右上角标（接口 icon_url：hot / new） ---------- */
+/* [L1403-1412] */
+.machine-cards .line-icon {
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  z-index: 1;
+  height: 20px;
+}
+.machine-cards .active .line-icon {
+  right: 0;
+}
+
+/* ---------- 空状态 ---------- */
+/* [L1185-1194] */
+.machine-cards .no-cpu-model {
+  width: 180px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  background-color: #ebedf0;
+  color: #babac2;
+}
+
+/* ---------- 窄屏 ---------- */
+/* [L1117-1119] 卡片满宽 */
+@media screen and (max-width: 1023px) {
+.machine-cards .cpu-model-box {
+ width: 100%; margin-right: 0; }
+}
+/* 页面内联样式里还有一条同值覆盖，一并记录 */
+@media screen and (max-width: 1023px) {
+.machine-cards .cpu-model-box {
+ min-width: 100%; }
+}
+
+
+/* 模板里的 .p-1：单行省略（原包未附，这里按原站表现补齐） */
+.machine-cards .cpu-model-desc {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+/* 重置浏览器对 p 的默认外边距，保持原站 0 间距 */
+.machine-cards .cpu-model-box p {
+  margin: 0;
+}
