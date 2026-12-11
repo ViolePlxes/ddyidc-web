@@ -118,6 +118,12 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     const raw = (group?.cardTags ?? "").split(",").map((item) => item.trim()).filter(Boolean);
     return [raw[0] ?? "", raw[1] ?? "", raw[2] ?? ""];
   });
+  // 分组数据是异步加载的：进入分组后要把已保存的标签回填到输入框，
+  // 否则重新进来看到的是空白（其实后台已经存好了）。
+  useEffect(() => {
+    const raw = (group?.cardTags ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+    setCardTagsDraft([raw[0] ?? "", raw[1] ?? "", raw[2] ?? ""]);
+  }, [group?.id, group?.cardTags]);
   const specFieldsMutation = useMutation({
     mutationFn: async (next: string[]) => {
       if (!group) throw new Error("先保存分组再调整字段");
