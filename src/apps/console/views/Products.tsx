@@ -279,7 +279,7 @@ export function IntegratedProductCatalog() {
   };
 
   // === 可拆卸：订购页「机型 / 规格」筛选（kkidc 商品按处理器型号、CPU、内存筛选）===
-  const [modelFilter, setModelFilter] = useState("all");
+  const [modelFilter, setModelFilter] = useState("");
   const [cpuFilter, setCpuFilter] = useState("all");
   const [memoryFilter, setMemoryFilter] = useState("all");
   const specNumber = (value?: string | number) => Number(String(value ?? "").replace(/[^0-9.]/g, "")) || 0;
@@ -352,7 +352,9 @@ export function IntegratedProductCatalog() {
   const tableRows = filteredProducts;
   // Keep a picked SKU configured even when it moves to another page (a height
   // change or `查看明细` can shrink the page size).
-  const selectedProduct = linkedProducts.find((item) => item.id === selectedProductId && isAvailable(item));
+  // 选中的 SKU 只在当前筛选结果里生效：切换机型/CPU/内存后旧 SKU 不在列表里，
+  // 自动落到新列表的第一个可售规格，避免「空选」。
+  const selectedProduct = filteredProducts.find((item) => item.id === selectedProductId && isAvailable(item));
   const product = selectedProduct ?? filteredProducts.find(isAvailable);
   // With no SKU selected (first paint, or a category without products) the trail
   // is just the catalog step; once a SKU is configured the reported trail wins,
