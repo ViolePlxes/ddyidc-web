@@ -230,3 +230,11 @@
     width: var(--card-w);
   }
 }
+
+/* 卡片行：三套皮肤共用（横向排列、可换行、间距统一） */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--card-gap, 10px);
+}

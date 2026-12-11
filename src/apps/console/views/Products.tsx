@@ -1,6 +1,7 @@
 import "../../../shared/styles/paper-ticket.css";
 import { LineFlag } from "../../../shared/components/linePreset";
 import "../../../shared/styles/mono-line.css";
+import "../../../shared/styles/origin-line.css";
 import { Badge } from "../../../shared/components/Badge";
 import { Badge as KumoBadge, type BadgeVariant, Banner, Button, InputGroup, LayerCard, Radio, Select } from "@cloudflare/kumo";
 
@@ -75,7 +76,8 @@ function ProductCategories({ primaryGroups, selectedGroup, children, secondary, 
   primaryGroups: Map<string,string>; selectedGroup: string; children: ProductGroupSummary[]; secondary?: ProductGroupSummary; loading: boolean; soldOutGroups?: Set<string>; onPrimaryChange: (value:string)=>void; onSecondaryChange:(value:string)=>void;
 }) {
   const primaries = Array.from(primaryGroups, ([value, label]) => ({ value, label }));
-  const skinClass = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("skin") === "05" ? "skin-mono" : "skin-ticket";
+  const skinParam = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("skin") : null;
+  const skinClass = skinParam === "05" ? "skin-mono" : skinParam === "01" ? "skin-origin" : "skin-ticket";
   return (
     <section className={`${skinClass} grid min-w-0 gap-y-4 pb-12 pt-8`} aria-label="产品分类">
       {/* 一级分类：标签与按钮分列，保证下方卡片左边缘与按钮左边缘对齐 */}
@@ -112,12 +114,20 @@ function ProductCategories({ primaryGroups, selectedGroup, children, secondary, 
                   {ribbon ? (
                     <span className={`absolute -right-px -top-px px-2 py-0.5 text-xs font-medium text-kumo-inverse ${group.badgeVariant === "warning" ? "bg-kumo-warning" : group.badgeVariant === "success" ? "bg-kumo-success" : "bg-kumo-danger"}`}>{ribbon}</span>
                   ) : null}
-                  <div className="line-title"><LineFlag name={group.name} /><span className="ml-2">{group.name}</span></div>
-                  <span className="line-desc">
-                    {tags.map((tag) => (
-                      <span key={tag} className="line-desc-item"><i />{tag}</span>
-                    ))}
-                  </span>
+                  {skinClass === "skin-origin" ? <p className="line-title">{group.name}</p> : <div className="line-title"><LineFlag name={group.name} /><span className="ml-2">{group.name}</span></div>}
+                  {skinClass === "skin-origin" ? (
+                    <div className="line-desc">
+                      {tags.map((tag) => (
+                        <p key={tag} className="line-desc-item"><i />{tag}</p>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="line-desc">
+                      {tags.map((tag) => (
+                        <span key={tag} className="line-desc-item"><i />{tag}</span>
+                      ))}
+                    </span>
+                  )}
                 </button>
               );
             })}

@@ -1,0 +1,541 @@
+/* 01 参照原版：kkidc 原始线路卡片样式，仅把选择器收进 .skin-origin 作用域，声明逐条保留 */
+
+/*!
+ * 快快网络 kkidc.com —— 弹性云服务器购买页「线路卡片」完整样式
+ * 来源样式表：https://www.kkidc.com/css/new_website/cloud_ecs_tobuy.css
+ * 来源页面：  https://www.kkidc.com/ecs/tobuy.html
+ * 抓取时间：  2026-12-10
+ *
+ * 说明：
+ *   1. [L###] 为原样式表中的行号，规则内容、顺序、!important 全部原样保留，未做合并或改写。
+ *   2. 背景图、角标图已本地化到 ../assets/ ，字体见 iconfont.css。
+ *   3. 页面级容器（.sect1-part / .name / .select-box）见 base.css。
+ */
+
+/* =========================================================================
+   1. 卡片容器
+   ========================================================================= */
+
+/* [L863-867] 外层 .select-box.line：卡片换行排列 */
+.skin-origin .line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* =========================================================================
+   2. 卡片本体
+   ========================================================================= */
+
+/* [L869-885] 默认态：白蓝渐变底图 + 1px 浅灰描边 */
+.skin-origin .line-box {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-block;
+  width: 350px;
+  height: auto;
+  min-height: 80px;
+  min-width: 240px;
+  padding: 14px 16px;
+  line-height: 1;
+  background: url("./kk/line_bg.jpg") no-repeat center;
+  background-size: 100% 100%;
+  margin-right: 10px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  border: 1px solid #ebedf0;
+}
+
+/* [L887-890] 悬停：描边变主题蓝 */
+.cpu-model-box:hover,
+.skin-origin .line-box:hover {
+  border: 1px solid #2981ff;
+}
+
+/* =========================================================================
+   3. 标题行（国旗小图标 + 线路名）
+   ========================================================================= */
+
+/* [L892-903] 标题前置图标：26×16 国旗图，vertical-align:sub 对齐文字基线 */
+.skin-origin .line-title::before {
+  content: "";
+  display: inline-block;
+  width: 26px;
+  height: 16px;
+  background: url("./kk/icoin_zh_cn.png");
+  background-size: 100% 100%;
+  vertical-align: sub;
+  margin-right: 10px;
+  position: relative;
+  top: -1px;
+}
+
+/* [L904-907] 标题：14px 继承、加粗、下间距 12px */
+.skin-origin .line-title {
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+/* [L3254-3256] 文件末尾的同名加强规则（原站两处，均保留） */
+.skin-origin .line-box .line-title {
+  margin-bottom: 12px!important;
+}
+
+/* =========================================================================
+   4. 标签行（最多 3 枚胶囊，超出可横向滚动）
+   ========================================================================= */
+
+/* [L908-916] 标签行：单行不换行，横向可滚，隐藏滚动条 */
+.skin-origin .line-desc {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+.skin-origin .line-desc::-webkit-scrollbar {
+  display: none;
+}
+
+/* [L917-927] 胶囊：12px 字号、13px 圆角 */
+.skin-origin .line-desc-item {
+  padding: 3px 10px;
+  margin-right: 8px;
+  font-size: 12px;
+  border-radius: 13px;
+  -webkit-border-radius: 13px;
+  -moz-border-radius: 13px;
+  -ms-border-radius: 13px;
+  -o-border-radius: 13px;
+  margin-bottom: 0!important;
+}
+
+/* [L929-933] 第 1/4/5… 枚：青色 */
+.skin-origin .line-desc-item:nth-child(n) {
+  color:#2acffe;
+  border:1px solid #2acffe;
+  background-color:rgb(42, 207, 254,0.1) ;
+}
+
+/* [L935-939] 第 2/4/8… 枚：绿色（覆盖奇数规则） */
+.skin-origin .line-desc-item:nth-child(2n) {
+  color:#1fdcc0;
+  border:1px solid #1fdcc0;
+  background-color:rgb(31, 220, 192,0.1) ;
+}
+
+/* [L941-945] 第 3/6/9… 枚：橙色（后出现，优先于 2n） */
+.skin-origin .line-desc-item:nth-child(3n) {
+  color:#fdb259;
+  border:1px solid #fdb259;
+  background-color:rgb(253, 178, 89,0.1) ;
+}
+
+/* [L947] 末枚去掉右间距 */
+.skin-origin .line-desc-item:last-child {
+margin-right: 0;}
+
+/* [L949-952] 首枚标签前的线路图标（iconfont \e680） */
+.skin-origin .line-desc-item>i {
+  font-size: 14px;
+  margin-right: 6px;
+}
+
+/* =========================================================================
+   5. 售罄态 .is_sellout
+   ========================================================================= */
+
+/* [L955-959] 右上角「已售罄」印章 + 灰底（背景图整体替换掉默认渐变） */
+.skin-origin .line-box.is_sellout {
+  background:url("./kk/is_sellout.png") no-repeat right -8px;
+  background-size: 56px 52px;
+  background-color: #f4f6f9;
+}
+
+/* [L960-962] 售罄标题文字转灰 */
+.skin-origin .line-box.is_sellout .line-title {
+  color: #626266;
+}
+
+/* [L963-967] 售罄标签：统一灰底灰字 */
+.skin-origin .line-box.is_sellout .line-desc-item {
+  color: #727272;
+  background-color: #ecf0f3;
+  border-color:#ecf0f3;
+}
+
+/* [L968-970] 售罄标签内图标转灰 */
+.skin-origin .line-box.is_sellout .line-desc>p i {
+  color: #afb5c3;
+}
+
+/* =========================================================================
+   6. 选中态 .active
+   ========================================================================= */
+
+/* [L972-977] 蓝色渐变底图 + 透明描边（保持盒子尺寸不跳动） */
+.skin-origin .line-box.active {
+  color: #fff;
+  background:url("./kk/line_bg_active.png") no-repeat center;
+  background-size: 100% 100%;
+  border:1px solid transparent;
+}
+
+/* [L978-980] 选中标题白字 */
+.skin-origin .line-box.active .line-title {
+  color: #fff;
+}
+
+/* [L981-985] 选中标签：半透明白底 + 白字 */
+.skin-origin .line-box.active .line-desc-item {
+  background-color: rgb(255, 255, 255,0.15);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* [L986-988] 选中标签内图标白字 */
+.skin-origin .line-box.active .line-desc>p i {
+  color: #fff;
+}
+
+/* [L991-1000] 选中 + 售罄：白色印章用伪元素叠在右上角 */
+.skin-origin .line-box.active.is_sellout::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: 0;
+  width: 56px;
+  height: 52px;
+  background:url("./kk/is_sellout_active_icon.png") no-repeat center;
+  background-size: 56px 52px;
+}
+
+/* =========================================================================
+   7. 右上角角标（动态 line_icon_url，如「推荐 / HOT」）
+   ========================================================================= */
+
+/* [L1403-1409] 绝对定位到卡片右上，超出 1px 压在描边上 */
+.skin-origin .line-icon {
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  z-index: 1;
+  height: 20px;
+}
+
+/* [L1410-1412] 选中态回正 1px */
+.skin-origin .active .line-icon {
+  right: 0;
+}
+
+/* =========================================================================
+   8. 空状态（无可用线路）
+   ========================================================================= */
+
+/* [L1185-1194] 占位块 */
+.skin-origin .no-cpu-model {
+  width: 180px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  background-color: #ebedf0;
+  color: #babac2;
+}
+
+/* =========================================================================
+   9. 响应式：≤1023px 卡片改满宽、进入移动端抽屉形态
+   ========================================================================= */
+
+/* [L1117-1119] 窄屏卡片满宽 */
+@media screen and (max-width: 1023px) {
+.skin-origin .line-box, .skin-origin .cpu-model-box {
+width: 100%;margin-right: 0;}
+}
+
+/* [L2311-2344] 移动端抽屉内的卡片：横向两端对齐，标题区限宽 */
+@media screen and (max-width: 1023px) {
+.skin-origin .more-line-box {
+    width: 100%;
+    background: url(./kk/line_bg.jpg) no-repeat center;
+    background-size: 100% 100%;
+  }
+.skin-origin .more-line-box:hover {
+    border:1px solid #ebedf0;
+  }
+  .more-line-box-outer,
+.skin-origin .product-box {
+    width: 100%;
+  }
+.skin-origin .all-line-mobile .line-box:hover {
+    border:1px solid #ebedf0;
+  }
+.skin-origin .all-line-mobile .line-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 12px;
+  }
+.skin-origin .line-title-text {
+    width: calc(100% - 54px);
+  }
+}
+
+/* [L2882-2892] 窄屏表单行内边距 */
+@media screen and (max-width: 1023px) {
+.skin-origin .top-content .sect1-part .select-box {
+    padding:0 15px;
+    box-sizing: border-box;
+  }
+.skin-origin .top-content .no-cpu-model {
+    margin-bottom: 0;
+  }
+}
+
+/* =========================================================================
+   10. 移动端「更多线路」抽屉（.all-line-mobile / .line-mask / .region-bottom）
+   ========================================================================= */
+
+/* [L1964-1998] 抽屉与遮罩 */
+@media screen and (max-width: 1023px) {
+  .all-region-mobile,
+.skin-origin .all-line-mobile {
+    box-sizing: border-box;
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    height: 65%;
+    background-color: #fff;
+    z-index: 10001;
+    padding: 5px 15px 105px;
+    padding-top: 5px;
+    overflow: auto;
+  }
+.skin-origin .all-line-mobile {
+    padding-top: 25px;
+  }
+  .all-line-mobile::-webkit-scrollbar,
+.skin-origin .all-region-mobile::-webkit-scrollbar {
+    width: 0;
+  }
+.skin-origin .all-line-mobile>p {
+    margin-bottom: 15px;
+  }
+  .region-mask,
+.skin-origin .line-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color:rgba(0, 0, 0, 0.5);
+    z-index: 9999;
+  }
+}
+
+/* [L2025-2056] 抽屉底部「取消 / 确定」条 */
+@media screen and (max-width: 1023px) {
+.skin-origin .region-bottom {
+    box-sizing: border-box;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 80px;
+    background-color: #ffffff;
+    box-shadow: 0px -6px 13px 0px
+      rgba(120, 135, 149, 0.1);
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    z-index: 2;
+  }
+.skin-origin .region-bottom>div {
+    width: calc((100% - 10px) / 2);
+    height: 40px;
+    line-height: 40px;
+    text-align: center;
+  }
+.skin-origin .region-bottom-cancel {
+    margin-right: 10px;
+    border: 1px solid #2981ff;
+    color: #2981ff;
+    background-color: #fff;
+  }
+.skin-origin .region-bottom-confirm {
+    background-color: #2981ff;
+    color: #fff;
+  }
+}
+
+/* =========================================================================
+   11. 本页未使用的备用形态（来自同一样式表中 secs 页的「下拉展开更多线路」）
+       保留以便复用，不影响上面任何卡片
+   ========================================================================= */
+
+/* [L2302-2309] 下拉面板内的卡片：块级、无右间距 */
+.skin-origin .line-dropdown .line-box {
+  display: block;
+  margin: 0;
+}
+.skin-origin .more-line-box-outer>.line-box {
+  margin-right: 0;
+}
+
+/* [L2202-2228] 「更多线路」占位块 */
+.skin-origin .more-line-box {
+  position: relative;
+  box-sizing: border-box;
+  width: 350px;
+  height: 80px;
+  padding:0 16px;
+  margin-bottom: 10px;
+  border: solid 1px #ebedf0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+.skin-origin .more-line-box:hover {
+  border:1px solid #2981ff;
+}
+.skin-origin .more-line-box>p {
+  font-weight: 700;
+  user-select: none;
+}
+.skin-origin .more-line-box>p>img {
+  height: 20px;
+  margin-right: 8px;
+  vertical-align: bottom;
+  user-select: none;
+}
+
+/* [L2230-2235] 占位块文字区 */
+.skin-origin .line-title-text {
+  display: inline-block;
+  vertical-align: middle;
+  width: calc(100% - 60px);
+  user-select: none;
+}
+
+/* [L2237-2272] 下拉面板容器（2 列栅格 + 淡入） */
+.skin-origin .line-dropdown {
+  position: absolute;
+  top: 90px;
+  right: 0;
+  width: 720px;
+  background-color: #fff;
+  box-shadow: 0px 1px 7px 0px 		rgba(150, 150, 150, 0.26);
+  z-index: 22;
+  border: 1px solid #ebedf0;
+  max-height: 300px;
+  overflow:auto;
+  padding: 15px;
+  user-select: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-gap: 10px;
+  transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, visibility 0.3s ease-in-out;
+  -webkit-transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, visibility 0.3s ease-in-out;
+  -moz-transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, visibility 0.3s ease-in-out;
+  -ms-transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, visibility 0.3s ease-in-out;
+  -o-transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, visibility 0.3s ease-in-out;
+  opacity: 0;
+  transform: translateY(-10px);
+  visibility: hidden;
+  pointer-events: none;
+}
+.skin-origin .line-dropdown.line-dropdown-show {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+.skin-origin .line-dropdown-icon-before {
+  position: absolute;
+  content: '';
+  left: 20px;
+  top: 80px;
+  width: 0;
+  border-right: 10px solid transparent;
+  border-bottom: 10px solid rgba(150, 150, 150, 0.16);
+  border-left: 10px solid transparent;
+  z-index: 30;
+}
+.skin-origin .line-dropdown-icon-after {
+  position: absolute;
+  content: '';
+  left: 21px;
+  top: 82px;
+  width: 0;
+  border-right: 9px solid transparent;
+  border-bottom: 9px solid #fff;
+  border-left: 9px solid transparent;
+  z-index: 30;
+}
+.skin-origin .line-dropdown .line-box.tip-active {
+  border-color: #2981ff;
+}
+.skin-origin .line-dropdown .line-box.tip-active .line-title {
+  color: #2981ff;
+}
+
+.skin-origin .line-box {
+  
+}
+.skin-origin .line-box.active {
+  
+}
+.skin-origin .line-box {
+  margin: 0 10px 10px 0 !important;
+}
+.skin-origin .line {
+  gap: 0 !important;
+}
+/* 手机：360px 以上两列 */
+@media (max-width: 767px) {
+  .skin-origin .line-box {
+    width: calc(50% - 10px) !important;
+    min-width: 0 !important;
+  }
+}
+@media (min-width: 768px) {
+  .skin-origin .line-box {
+    width: 350px !important;
+  }
+}
+
+/* 原站 base.css 的 reset：p 无外边距，字号继承 */
+/* 只清掉标签段落的外边距，标题的 12px 下间距必须保留（原站 .line-title{margin-bottom:12px}） */
+.skin-origin .line-box .line-desc-item {
+  margin: 0 8px 0 0;
+}
+.skin-origin .line-box .line-desc-item:last-child {
+  margin-right: 0;
+}
+.skin-origin .line-box .line-title {
+  margin: 0 0 12px;
+}
+.skin-origin .line-box { font-size: 14px; }
+/* 原站只有首枚标签带盾牌勾图标，其余标签无图标 */
+.skin-origin .line-desc-item > i { display: none; }
+.skin-origin .line-desc-item:first-child > i {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 5px;
+  vertical-align: -2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z' fill='%232acffe'/%3E%3Cpath d='M8.5 12l2.5 2.5 4.5-5' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.skin-origin .line-desc-item:nth-child(2):first-child > i {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z' fill='%231fdcc0'/%3E%3Cpath d='M8.5 12l2.5 2.5 4.5-5' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3C/svg%3E");
+}
+.skin-origin .line-desc-item:nth-child(3):first-child > i {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z' fill='%23fdb259'/%3E%3Cpath d='M8.5 12l2.5 2.5 4.5-5' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3C/svg%3E");
+}
+.skin-origin .line-box.active .line-desc-item > i {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z' fill='%23ffffff'/%3E%3Cpath d='M8.5 12l2.5 2.5 4.5-5' fill='none' stroke='%232a7fff' stroke-width='2.2'/%3E%3C/svg%3E");
+}
