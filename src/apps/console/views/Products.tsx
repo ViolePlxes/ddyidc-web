@@ -1,6 +1,3 @@
-import "../../../shared/styles/paper-ticket.css";
-import { LineFlag } from "../../../shared/components/linePreset";
-import "../../../shared/styles/mono-line.css";
 import "../../../shared/styles/origin-line.css";
 import { Badge } from "../../../shared/components/Badge";
 import { Badge as KumoBadge, type BadgeVariant, Banner, Button, InputGroup, LayerCard, Radio, Select } from "@cloudflare/kumo";
@@ -76,8 +73,7 @@ function ProductCategories({ primaryGroups, selectedGroup, children, secondary, 
   primaryGroups: Map<string,string>; selectedGroup: string; children: ProductGroupSummary[]; secondary?: ProductGroupSummary; loading: boolean; soldOutGroups?: Set<string>; onPrimaryChange: (value:string)=>void; onSecondaryChange:(value:string)=>void;
 }) {
   const primaries = Array.from(primaryGroups, ([value, label]) => ({ value, label }));
-  const skinParam = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("skin") : null;
-  const skinClass = skinParam === "05" ? "skin-mono" : skinParam === "01" ? "skin-origin" : "skin-ticket";
+  const skinClass = "skin-origin";
   return (
     <section className={`${skinClass} grid min-w-0 gap-y-4 pb-12 pt-8`} aria-label="产品分类">
       {/* 一级分类：标签与按钮分列，保证下方卡片左边缘与按钮左边缘对齐 */}
@@ -114,7 +110,7 @@ function ProductCategories({ primaryGroups, selectedGroup, children, secondary, 
                   {ribbon ? (
                     <span className={`absolute -right-px -top-px px-2 py-0.5 text-xs font-medium text-kumo-inverse ${group.badgeVariant === "warning" ? "bg-kumo-warning" : group.badgeVariant === "success" ? "bg-kumo-success" : "bg-kumo-danger"}`}>{ribbon}</span>
                   ) : null}
-                  {skinClass === "skin-origin" ? <p className="line-title">{group.name}</p> : <div className="line-title"><LineFlag name={group.name} /><span className="ml-2">{group.name}</span></div>}
+                  <p className="line-title">{group.name}</p>
                   {skinClass === "skin-origin" ? (
                     <div className="line-desc">
                       {tags.map((tag) => (
@@ -408,7 +404,7 @@ export function IntegratedProductCatalog() {
             <section id="catalog-specifications" className="grid min-w-0 scroll-mt-4 gap-4">
               {/* 可拆卸：机型卡片（05 极简线框皮肤，与线路卡片同尺寸同排布） */}
               {showSpecFilterEnabled && modelOptions.size > 1 ? (
-                <div className={`skin-mono ${FIELD_ROW} border-t border-[#ded5c2] pb-10 pt-12`}>
+                <div className={`skin-origin ${FIELD_ROW} border-t border-[#ded5c2] pb-10 pt-12`}>
                   <strong className={FIELD_LABEL}>机型：</strong>
                   <div className="min-w-0 flex-1">
                     <div className="line">
