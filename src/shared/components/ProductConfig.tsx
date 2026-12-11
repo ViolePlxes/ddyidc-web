@@ -412,6 +412,9 @@ export function ProductConfig({
 
   useEffect(() => setCycle(cycles.find(c=>c.billingcycle in cycleMonths)?.billingcycle ?? cycles[0]?.billingcycle ?? "monthly"), [product.id, cycles]);
 
+  // kkidc 每条规格允许的带宽下限不同（2 核 2 G 至少 5 M、8 核 8 G 至少 10 M）。
+  // 报价被带宽拒绝时，按台阶向上试一次，把首个可用值钉住，避免用户卡在「报价失败」。
+
   const selectedSpec = product.specs.find((spec) => spec.id === selectedSpecId) ?? product.specs[0] ?? null;
   // 上游每个规格允许的带宽区间不同（例如 2 核 2 G 至少 5 M），默认值 3 M 会让
   // kkidc 直接拒绝报价。规格自带的 upstreamBandwidth 就是该规格可用的带宽，选中
@@ -520,7 +523,22 @@ export function ProductConfig({
   const quoteQuery=useQuery({queryKey:["product-quote",settledQuoteKey],queryFn:({signal})=>consoleApi.productQuote(JSON.parse(settledQuoteKey),signal),enabled:dynamicPricing&&!customFieldsMissing&&Boolean(orderPage)&&settledQuoteKey===quoteKey,retry:false,staleTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false});
   useEffect(()=>{setQuoteExpired(false);if(!quoteQuery.data)return;const timer=window.setTimeout(()=>setQuoteExpired(true),Math.max(0,quoteQuery.data.expiresAt*1000-Date.now()));return ()=>window.clearTimeout(timer);},[quoteQuery.data]);
   const liveQuote=settledQuoteKey===quoteKey&&!quoteExpired&&!quoteQuery.isFetching&&!quoteQuery.error?quoteQuery.data:undefined;
-  const invalidCycle=!((selectedCycle?.billingcycle??cycle) in cycleMonths);
+
+  // 带宽被上游拒绝时自动抬到下一档：每个报价 key 只抬一次，避免一次失败连跳多档
+  const escalatedQuoteKeys = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!quoteQuery.error || !bandwidthOption) return;
+    if (escalatedQuoteKeys.current.has(settledQuoteKey)) return;
+    const message = String((quoteQuery.error as { message?: string }).message ?? "");
+    if (!/带宽|暂不可用/.test(message)) return;
+    const current = Number(pinnedConfig[bandwidthOption.id] ?? selected[bandwidthOption.id] ?? bandwidthOption.default ?? 0);
+    const max = bandwidthOption.max || 100;
+    const nextValue = [5, 10, 20, 50, 80].find((step) => step > current) ?? max;
+    const next = String(Math.min(nextValue, max));
+    if (next === String(current)) return;
+    escalatedQuoteKeys.current.add(settledQuoteKey);
+    setSelected((value) => (value[bandwidthOption.id] === next ? value : { ...value, [bandwidthOption.id]: next }));
+  }, [quoteQuery.error, settledQuoteKey, bandwidthOption?.id, bandwidthOption?.max, pinnedConfig, selected]);  const invalidCycle=!((selectedCycle?.billingcycle??cycle) in cycleMonths);
   const quoteBlocked=dynamicPricing&&(!liveQuote||invalidCycle||customFieldsMissing);
   const unitPrice = dynamicPricing ? Number(liveQuote?.unit ?? 0) : periodBase + optionPrice * durationMonth + (selectedCycle?.setupFee ?? 0);
   const total = dynamicPricing ? Number(liveQuote?.total ?? 0) : unitPrice * quantity;
