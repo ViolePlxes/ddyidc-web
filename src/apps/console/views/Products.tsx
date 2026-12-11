@@ -1,4 +1,5 @@
 import "../../../shared/styles/origin-line.css";
+import "../../../shared/styles/model-svg.css";
 import { Badge } from "../../../shared/components/Badge";
 import { Badge as KumoBadge, type BadgeVariant, Banner, Button, InputGroup, LayerCard, Radio, Select } from "@cloudflare/kumo";
 
@@ -404,7 +405,7 @@ export function IntegratedProductCatalog() {
             <section id="catalog-specifications" className="grid min-w-0 scroll-mt-4 gap-4">
               {/* 可拆卸：机型卡片（05 极简线框皮肤，与线路卡片同尺寸同排布） */}
               {showSpecFilterEnabled && modelOptions.size > 1 ? (
-                <div className={`skin-origin ${FIELD_ROW} border-t border-[#ded5c2] pb-10 pt-12`}>
+                <div className={`skin-origin skin-model ${FIELD_ROW} border-t border-[#ded5c2] pb-10 pt-12`}>
                   <strong className={FIELD_LABEL}>机型：</strong>
                   <div className="min-w-0 flex-1">
                     <div className="line">
