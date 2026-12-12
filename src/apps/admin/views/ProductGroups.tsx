@@ -1,5 +1,6 @@
 import { Dialog, DialogPresence } from "../../../shared/components/Dialog";
 import { GroupProducts } from "./GroupProducts";
+import { AdminKkidcCategories } from "./KkidcCategories";
 import { invalidateCatalog, publishCatalogChange } from "../../../shared/utils/catalogCache";
 import { Badge, type BadgeVariant, Banner, Button, Checkbox, Input, Select, Sidebar, Switch } from "@cloudflare/kumo";
 import { ArrowDownIcon, ArrowUpIcon, FolderIcon, FolderPlusIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
@@ -209,6 +210,10 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     </div>
     <Switch label="显示此分组" checked={enabled} disabled={save.isPending} onCheckedChange={(value) => { setEnabled(value); dirty(name, icon, value); }} />
     {/* 可拆卸：展示规格筛选（机型卡片 + 规格筛选），仅二级分组，默认关闭 */}
+    {/* 可拆卸：kkidc 分组在自己编辑区维护机型分类（机型卡片文字） */}
+    {group && group.supplierType === "kkidc" && group.supplierId ? (
+      <AdminKkidcCategories supplierId={group.supplierId} />
+    ) : null}
     {group && group.parentId !== "0" ? (
       <Switch label="展示机型卡片" checked={modelCards} disabled={modelCardsMutation.isPending}
         onCheckedChange={(next) => modelCardsMutation.mutate(next)} />

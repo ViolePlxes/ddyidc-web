@@ -117,14 +117,6 @@ export const adminRouteMetadata: [string, string][] = [
     "财务对账"
   ],
   [
-    "/model-categories",
-    "kkidc 专属分类"
-  ],
-  [
-    "/products/kkidc-categories",
-    "kkidc 专属分类"
-  ],
-  [
     "/navigation",
     "导航设置"
   ],

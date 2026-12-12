@@ -1,10 +1,7 @@
-// === 可拆卸：机型分类可视化维护（对应后端 internal/product/modelcategory）===
-// 只列出 kkidc 供应商；删除本文件、AdminApp 里的路由/导航与后端 modelcategory 包即可卸载。
-import { Banner, Button, Input, LayerCard, Select } from "@cloudflare/kumo";
+import { Banner, Button, Input, LayerCard } from "@cloudflare/kumo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { adminRequest, type ApiEnvelope, getApiMessage } from "../../../shared/api/request";
-import { upstreamAdminApi, type UpstreamSupplier } from "../../../shared/api/upstreamAdmin";
 import { PageState } from "../../../shared/components/PageState";
 
 interface CategoryRow {
@@ -23,17 +20,11 @@ interface CategoryPayload {
 
 type EditableRow = CategoryRow & { modelName: string };
 
-export function AdminKkidcCategories() {
+// 可拆卸：机型分类可视化维护（对应后端 internal/product/modelcategory）。
+// 内嵌在「商品管理 → 分组」的编辑区，只对 kkidc 供应商的分组渲染。
+export function AdminKkidcCategories({ supplierId }: { supplierId: string }) {
   const client = useQueryClient();
-  const [supplierId, setSupplierId] = useState("");
   const [rows, setRows] = useState<EditableRow[]>([]);
-
-  const suppliers = useQuery({ queryKey: ["admin", "upstream-suppliers"], queryFn: () => upstreamAdminApi.suppliers() });
-  const kkidc = useMemo<UpstreamSupplier[]>(() => (suppliers.data ?? []).filter((item) => item.type === "kkidc"), [suppliers.data]);
-
-  useEffect(() => {
-    if (!supplierId && kkidc.length === 1) setSupplierId(kkidc[0]?.id ?? "");
-  }, [kkidc, supplierId]);
 
   const categories = useQuery({
     queryKey: ["admin", "model-categories", supplierId],
@@ -69,34 +60,29 @@ export function AdminKkidcCategories() {
         name: row.name.trim(),
         description: row.description.trim(),
         badgeText: row.badgeText.trim(),
-        badgeVariant: row.badgeVariant.trim(),
+        badgeVariant: row.badgeVariant,
         sort: row.sort,
       }));
       await adminRequest.put(`/suppliers/${supplierId}/model-categories`, { items });
     },
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ["admin", "model-categories", supplierId] });
+      await client.invalidateQueries({ queryKey: ["products"] });
     },
   });
 
   const update = (index: number, patch: Partial<EditableRow>) =>
     setRows((current) => current.map((row, position) => (position === index ? { ...row, ...patch } : row)));
 
-  const options = Object.fromEntries(kkidc.map((item) => [item.id, `${item.name} · ${item.type}`]));
-
   return (
     <LayerCard>
-      <LayerCard.Secondary><h2>kkidc 专属分类</h2></LayerCard.Secondary>
+      <LayerCard.Secondary><h2>机型分类（kkidc）</h2></LayerCard.Secondary>
       <LayerCard.Primary className="grid gap-4">
-        <p>分类只用于本站展示（订购页机型后面的标签与描述），不会写回上游。留空分类名称表示该机型暂不分类。</p>
-        {kkidc.length === 0 ? <Banner title="没有 kkidc 供应商" description="该功能只对 kkidc 供应商开放。" /> : null}
-        {kkidc.length > 0 ? (
-          <Select label="kkidc 供应商" value={supplierId} items={options} onValueChange={(next) => next && setSupplierId(next)} />
-        ) : null}
+        <p>分类只用于本站展示（订购页机型卡片上的标题、说明与热门角标），不会写回上游。留空表示该机型不分类。</p>
         {save.error ? <Banner variant="error" title="保存失败" description={getApiMessage(save.error)} /> : null}
         <PageState
-          loading={suppliers.isLoading || categories.isLoading}
-          error={suppliers.error ? getApiMessage(suppliers.error) : categories.error ? getApiMessage(categories.error) : null}
+          loading={categories.isLoading}
+          error={categories.error ? getApiMessage(categories.error) : null}
           empty={Boolean(supplierId) && !categories.isLoading && rows.length === 0}
           emptyTitle="上游未返回机型"
           emptyDescription="先在供应商管理里同步一次商品信息再回来配置。"
@@ -113,11 +99,10 @@ export function AdminKkidcCategories() {
             ))}
           </div>
           <div className="flex justify-end">
-            <Button loading={save.isPending} disabled={!supplierId || rows.length === 0} onClick={() => save.mutate()}>保存分类</Button>
+            <Button variant="primary" disabled={save.isPending} onClick={() => save.mutate()}>保存分类</Button>
           </div>
         </PageState>
       </LayerCard.Primary>
     </LayerCard>
   );
 }
-// === 可拆卸：机型分类可视化维护 END ===

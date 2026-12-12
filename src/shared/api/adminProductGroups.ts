@@ -18,6 +18,9 @@ export interface ProductGroup {
   specFields?: string;
   cardTags?: string;
   productCount: number;
+  /** 分组所属上游供应商；kkidc 分组在编辑区显示机型分类编辑器 */
+  supplierId?: string;
+  supplierType?: string;
 }
 
 export interface ProductGroupInput {
