@@ -23,7 +23,7 @@ interface CategoryPayload {
 
 type EditableRow = CategoryRow & { modelName: string };
 
-export function AdminModelCategories() {
+export function AdminKkidcCategories() {
   const client = useQueryClient();
   const [supplierId, setSupplierId] = useState("");
   const [rows, setRows] = useState<EditableRow[]>([]);
@@ -86,7 +86,7 @@ export function AdminModelCategories() {
 
   return (
     <LayerCard>
-      <LayerCard.Secondary><h2>机型分类</h2></LayerCard.Secondary>
+      <LayerCard.Secondary><h2>kkidc 专属分类</h2></LayerCard.Secondary>
       <LayerCard.Primary className="grid gap-4">
         <p>分类只用于本站展示（订购页机型后面的标签与描述），不会写回上游。留空分类名称表示该机型暂不分类。</p>
         {kkidc.length === 0 ? <Banner title="没有 kkidc 供应商" description="该功能只对 kkidc 供应商开放。" /> : null}
