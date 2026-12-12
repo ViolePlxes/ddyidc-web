@@ -2,7 +2,7 @@ import { Dialog, DialogPresence } from "../../../shared/components/Dialog";
 import { GroupProducts } from "./GroupProducts";
 import { AdminKkidcCategories } from "./KkidcCategories";
 import { invalidateCatalog, publishCatalogChange } from "../../../shared/utils/catalogCache";
-import { Badge, type BadgeVariant, Banner, Button, Checkbox, Input, Select, Sidebar, Switch } from "@cloudflare/kumo";
+import { Badge, type BadgeVariant, Banner, Button, Checkbox, Input, LayerDialog, Select, Sidebar, Switch } from "@cloudflare/kumo";
 import { ArrowDownIcon, ArrowUpIcon, FolderIcon, FolderPlusIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import "../../../apps/admin/components/field-choices.css";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -116,6 +116,7 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
   });
   // 线路卡片标签草稿（最多 3 条）
   const [modelCards, setModelCards] = useState(group?.showModelCards === 1);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   useEffect(() => { setModelCards(group?.showModelCards === 1); }, [group?.id, group?.showModelCards]);
   const [cardTagsDraft, setCardTagsDraft] = useState<string[]>(() => {
     const raw = (group?.cardTags ?? "").split(",").map((item) => item.trim()).filter(Boolean);
@@ -210,9 +211,29 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     </div>
     <Switch label="显示此分组" checked={enabled} disabled={save.isPending} onCheckedChange={(value) => { setEnabled(value); dirty(name, icon, value); }} />
     {/* 可拆卸：展示规格筛选（机型卡片 + 规格筛选），仅二级分组，默认关闭 */}
-    {/* 可拆卸：kkidc 分组在自己编辑区维护机型分类（机型卡片文字） */}
+    {/* 可拆卸：kkidc 分组的机型分类用 LayerDialog 维护（机型卡片文字） */}
     {group && group.supplierType === "kkidc" && group.supplierId ? (
-      <AdminKkidcCategories supplierId={group.supplierId} />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-kumo-line px-3 py-2">
+        <div className="grid gap-0.5">
+          <span className="text-sm font-medium">机型分类（kkidc）</span>
+          <span className="text-xs text-kumo-subtle">订购页机型卡片的标题、说明与热门角标，按 CPU 型号维护</span>
+        </div>
+        <Button size="sm" onClick={() => setCategoriesOpen(true)}>管理机型分类</Button>
+      </div>
+    ) : null}
+    {group && group.supplierType === "kkidc" && group.supplierId ? (
+      <LayerDialog.Root open={categoriesOpen} onOpenChange={setCategoriesOpen}>
+        <LayerDialog.Content size="xl" closeLabel="关闭">
+          <LayerDialog.Title>机型分类（kkidc）</LayerDialog.Title>
+          <LayerDialog.Description>
+            分类只用于本站展示：分类名称是机型卡片标题，描述是卡片第二行，角标填 hot / new 会显示右上角丝带。
+          </LayerDialog.Description>
+          <LayerDialog.Body>
+            <AdminKkidcCategories supplierId={group.supplierId} />
+          </LayerDialog.Body>
+          <LayerDialog.Actions dismissLabel="关闭">{null}</LayerDialog.Actions>
+        </LayerDialog.Content>
+      </LayerDialog.Root>
     ) : null}
     {group && group.parentId !== "0" ? (
       <Switch label="展示机型卡片" checked={modelCards} disabled={modelCardsMutation.isPending}
