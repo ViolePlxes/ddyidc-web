@@ -229,7 +229,7 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
             分类只用于本站展示：分类名称是机型卡片标题，描述是卡片第二行，角标填 hot / new 会显示右上角丝带。
           </LayerDialog.Description>
           <LayerDialog.Body>
-            <AdminKkidcCategories supplierId={group.supplierId} />
+            <AdminKkidcCategories supplierId={group.supplierId} groupId={group.id} />
           </LayerDialog.Body>
           <LayerDialog.Actions dismissLabel="取消">
             <LayerDialog.Action onClick={() => setCategoriesOpen(false)}>完成</LayerDialog.Action>

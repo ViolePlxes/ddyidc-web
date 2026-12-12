@@ -22,15 +22,17 @@ type EditableRow = CategoryRow & { modelName: string };
 
 // 可拆卸：机型分类可视化维护（对应后端 internal/product/modelcategory）。
 // 内嵌在「商品管理 → 分组」的编辑区，只对 kkidc 供应商的分组渲染。
-export function AdminKkidcCategories({ supplierId }: { supplierId: string }) {
+export function AdminKkidcCategories({ supplierId, groupId }: { supplierId: string; groupId?: string }) {
   const client = useQueryClient();
   const [rows, setRows] = useState<EditableRow[]>([]);
 
   const categories = useQuery({
-    queryKey: ["admin", "model-categories", supplierId],
+    queryKey: ["admin", "model-categories", supplierId, groupId ?? ""],
     enabled: Boolean(supplierId),
     queryFn: async () =>
-      (await adminRequest.get<ApiEnvelope<CategoryPayload>>(`/suppliers/${supplierId}/model-categories`)).data.data,
+      (await adminRequest.get<ApiEnvelope<CategoryPayload>>(
+        `/suppliers/${supplierId}/model-categories${groupId ? `?groupId=${groupId}` : ""}`,
+      )).data.data,
   });
 
   // 机型清单来自三处并集：后台返回的清单、已保存的分类、以及当前在售商品快照。
@@ -63,12 +65,14 @@ export function AdminKkidcCategories({ supplierId }: { supplierId: string }) {
     const saved = new Map(categories.data.items.map((item) => [String(item.cpuModelId), item]));
     const merged = new Map<string, { cpuModelId: number; name: string }>();
     for (const model of categories.data.models) merged.set(String(model.cpuModelId), model);
-    for (const model of catalogModels.data ?? []) {
+    const catalogFallback = categories.data.models.length === 0;
+    for (const model of catalogFallback ? catalogModels.data ?? [] : []) {
       const key = String(model.cpuModelId);
       const existing = merged.get(key);
       if (!existing || (!existing.name.trim() && model.name)) merged.set(key, model);
     }
-    for (const item of categories.data.items) {
+    // 分组范围内只保留该分组在售机型：已保存但本分组没有的机型不掺进来
+    for (const item of categories.data.models.length === 0 ? categories.data.items : []) {
       const key = String(item.cpuModelId);
       if (!merged.has(key)) merged.set(key, { cpuModelId: item.cpuModelId, name: item.name || `机型 ${item.cpuModelId}` });
     }
