@@ -13,6 +13,7 @@ export interface ProductGroup {
   badgeAppearance?: string;
   /** 可拆卸：展示规格筛选开关（0/1），默认关闭 */
   showSpecFilter?: number;
+  showModelCards?: number;
   /** 可拆卸：分组级字段显隐，逗号分隔；空表示全部显示 */
   specFields?: string;
   cardTags?: string;

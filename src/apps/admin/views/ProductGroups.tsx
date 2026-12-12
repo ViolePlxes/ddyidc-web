@@ -114,6 +114,8 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     return raw.split(",").map((item) => item.trim()).filter(Boolean);
   });
   // 线路卡片标签草稿（最多 3 条）
+  const [modelCards, setModelCards] = useState(group?.showModelCards === 1);
+  useEffect(() => { setModelCards(group?.showModelCards === 1); }, [group?.id, group?.showModelCards]);
   const [cardTagsDraft, setCardTagsDraft] = useState<string[]>(() => {
     const raw = (group?.cardTags ?? "").split(",").map((item) => item.trim()).filter(Boolean);
     return [raw[0] ?? "", raw[1] ?? "", raw[2] ?? ""];
@@ -124,6 +126,19 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     const raw = (group?.cardTags ?? "").split(",").map((item) => item.trim()).filter(Boolean);
     setCardTagsDraft([raw[0] ?? "", raw[1] ?? "", raw[2] ?? ""]);
   }, [group?.id, group?.cardTags]);
+  // 可拆卸：显示机型卡片开关（与 CPU/内存 筛选独立）
+  const modelCardsMutation = useMutation({
+    mutationFn: async (next: boolean) => {
+      if (!group) throw new Error("先保存分组再调整机型开关");
+      await adminRequest.put(`/products/groups/${group.id}/model-cards`, { enabled: next });
+    },
+    onSuccess: async (_data, next) => {
+      setModelCards(next);
+      setNotice(next ? "已显示机型卡片" : "已隐藏机型卡片");
+      await client.invalidateQueries({ queryKey: ["admin", "product-groups"] });
+      await client.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
   const specFieldsMutation = useMutation({
     mutationFn: async (next: string[]) => {
       if (!group) throw new Error("先保存分组再调整字段");
@@ -195,7 +210,11 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
     <Switch label="显示此分组" checked={enabled} disabled={save.isPending} onCheckedChange={(value) => { setEnabled(value); dirty(name, icon, value); }} />
     {/* 可拆卸：展示规格筛选（机型卡片 + 规格筛选），仅二级分组，默认关闭 */}
     {group && group.parentId !== "0" ? (
-      <Switch label="展示规格筛选（机型 / CPU / 内存）" checked={specFilter} disabled={specFilterMutation.isPending}
+      <Switch label="展示机型卡片" checked={modelCards} disabled={modelCardsMutation.isPending}
+        onCheckedChange={(next) => modelCardsMutation.mutate(next)} />
+    ) : null}
+    {group && group.parentId !== "0" ? (
+      <Switch label="展示规格筛选（CPU / 内存）" checked={specFilter} disabled={specFilterMutation.isPending}
         onCheckedChange={(next) => specFilterMutation.mutate(next)} />
     ) : null}
     {group && group.parentId !== "0" ? (

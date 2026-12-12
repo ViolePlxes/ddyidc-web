@@ -304,6 +304,8 @@ export function IntegratedProductCatalog() {
   // 没有「全部机型」：默认落在第一个分类上。
   // 可拆卸：仅当后台给该二级分组打开了「展示规格筛选」时才渲染机型/规格。
   const showSpecFilterEnabled = secondary?.showSpecFilter === 1;
+  // 机型卡片与 CPU/内存 筛选现在是两个独立开关
+  const showModelCards = secondary?.showModelCards === 1;
   // 可拆卸：后台给该分组配置的字段显隐；空表示全部显示。
   const hiddenSpecColumns = useMemo(() => {
     const all = ["vcpu", "memory", "processor", "frequency", "defense", "upstream", "downstream", "stock", "system", "price"];
@@ -316,7 +318,7 @@ export function IntegratedProductCatalog() {
   const firstModel = modelOptions.keys().next().value ?? "";
   const activeModel = modelOptions.has(modelFilter) ? modelFilter : firstModel;
   // 机型筛选只对打开「展示规格筛选」的分组生效，其它分组保持全部商品（年付活动款等各有机型）。
-  const modelProducts = showSpecFilterEnabled && activeModel
+  const modelProducts = showModelCards && activeModel
     ? linkedProducts.filter((item) => {
         const spec = item.catalogSpec;
         if (spec?.modelId != null) return String(spec.modelId) === activeModel;
@@ -416,7 +418,7 @@ export function IntegratedProductCatalog() {
 
             <section id="catalog-specifications" className="grid min-w-0 scroll-mt-4 gap-4">
               {/* 可拆卸：机型卡片（05 极简线框皮肤，与线路卡片同尺寸同排布） */}
-              {showSpecFilterEnabled && modelOptions.size > 1 ? (
+              {showModelCards && modelOptions.size > 1 ? (
                 <div className={`machine-cards ${FIELD_ROW} border-t border-[#ded5c2] pb-10 pt-12`}>
                   <strong className={FIELD_LABEL}>机型：</strong>
                   <div className="min-w-0 flex-1">
@@ -436,7 +438,7 @@ export function IntegratedProductCatalog() {
                 </div>
               ) : null}
               {/* 计算规格标题 + 右侧规格筛选：与卡片同一条左边线（标签列留空） */}
-              <div className={`${FIELD_ROW} md:items-center${showSpecFilterEnabled && modelOptions.size > 1 ? "" : " border-t border-[#ded5c2] pt-12"}`}>
+              <div className={`${FIELD_ROW} md:items-center${showModelCards && modelOptions.size > 1 ? "" : " border-t border-[#ded5c2] pt-12"}`}>
                 <h2 className="text-lg font-semibold text-kumo-strong">计算规格</h2>
                   {showSpecFilterEnabled ? (
                     <div className="flex flex-wrap items-center gap-2">
