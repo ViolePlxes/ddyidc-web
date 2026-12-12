@@ -118,7 +118,11 @@ export const adminRouteMetadata: [string, string][] = [
   ],
   [
     "/model-categories",
-    "机型分类"
+    "kkidc 专属分类"
+  ],
+  [
+    "/products/kkidc-categories",
+    "kkidc 专属分类"
   ],
   [
     "/navigation",
