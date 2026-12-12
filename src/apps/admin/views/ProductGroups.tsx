@@ -231,7 +231,9 @@ function GroupEditor({ group, parentId, onSaved, onDirtyChange, onBusyChange, on
           <LayerDialog.Body>
             <AdminKkidcCategories supplierId={group.supplierId} />
           </LayerDialog.Body>
-          <LayerDialog.Actions dismissLabel="关闭">{null}</LayerDialog.Actions>
+          <LayerDialog.Actions dismissLabel="取消">
+            <LayerDialog.Action onClick={() => setCategoriesOpen(false)}>完成</LayerDialog.Action>
+          </LayerDialog.Actions>
         </LayerDialog.Content>
       </LayerDialog.Root>
     ) : null}
